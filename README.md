@@ -13,6 +13,8 @@ I enjoy moving between high-level application development and lower-level engine
 ### ⚙️ Modern C++ & Systems Programming
 
 [![C++](https://skillicons.dev/icons?i=cpp)](https://isocpp.org)
+[![C](https://skillicons.dev/icons?i=c)](https://www.c-language.org/)
+[![Nim](https://skillicons.dev/icons?i=nim)](https://nim-lang.org/)
 [![CMake](https://skillicons.dev/icons?i=cmake)](https://cmake.org)
 
 **Areas of interest:** Modern C++, concurrency, multithreading, mutexes, shared state management, and synchronization.
