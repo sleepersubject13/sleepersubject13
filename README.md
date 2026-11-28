@@ -19,7 +19,7 @@ I enjoy moving between high-level application development and lower-level engine
 
 **Areas of interest:** Modern C++, concurrency, multithreading, mutexes, shared state management, and synchronization.
 
-Currently exploring **openCV** **SFML**, with an interest in computer vision, multimedia, and graphics programming.
+Currently exploring **openCV**, and **SFML**, with an interest in computer vision, multimedia, and graphics programming.
 
 [![openCV](https://skillicons.dev/icons?i=opencv)](https://opencv.org/)
 [![SFML](https://img.shields.io/badge/SFML-8CC445?style=for-the-badge&labelColor=20232A)](https://www.sfml-dev.org/)
