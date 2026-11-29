@@ -36,6 +36,10 @@ Currently exploring **openCV**, and **SFML**, with an interest in computer visio
 [![React](https://skillicons.dev/icons?i=react)](https://react.dev)
 [![Next.js](https://skillicons.dev/icons?i=nextjs)](https://nextjs.org)
 
+### 🔗 Web3 Development
+
+[![Solidity](https://skillicons.dev/icons?i=solidity)](https://www.soliditylang.org/)
+
 ### ☁️ Backend & Infrastructure
 
 [![Docker](https://skillicons.dev/icons?i=docker)](https://www.docker.com/)
