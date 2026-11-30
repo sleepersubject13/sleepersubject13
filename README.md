@@ -65,9 +65,7 @@ Currently exploring **openCV**, and **SFML**, with an interest in computer visio
 
 ### [Auditory Gene Therapy](https://github.com/sleepersubject13/cochlea-sim)
 
-A C++ project that simulates aspects of the human cochlea, the part of the inner ear responsible for processing sound. I built it to explore how biological systems can be represented computationally, while developing a deeper understanding of C++ and scientific simulation.
-
-This is a project I am particularly proud of because it brought together my interest in programming, mathematics, and the science of hearing. I continue to refine the implementation and improve the codebase.
+Real-time multi-threaded C++20 & SFML 3.0 simulation of AAV-OTOF gene therapy, otoferlin synthesis, and synaptic hearing restoration. Inspired by the inner-ear gene therapy breakthrough at Karolinska Institutet.
 
 **Built with:** Modern C++, CMake.
 
