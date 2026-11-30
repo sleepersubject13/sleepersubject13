@@ -1,5 +1,6 @@
 
 import json
+import math
 import os
 import re
 import urllib.error
@@ -12,51 +13,75 @@ from html import escape
 from pathlib import Path
 
 
-# ---------------------------------------------------------
+# =========================================================
 # CONFIGURATION
-# ---------------------------------------------------------
+# =========================================================
 
 USERNAME = os.environ["GITHUB_USERNAME"]
 TOKEN = os.environ["REPOSITORIES_TOKEN"]
 
 PROFILE_REPO = USERNAME.lower()
-
 API = "https://api.github.com"
 
 HEADERS = {
     "Accept": "application/vnd.github+json",
     "Authorization": f"Bearer {TOKEN}",
     "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "engineering-footprint-generator",
+    "User-Agent": "engineering-field-notes",
 }
 
-LANGUAGE_LIMIT = 8
-TECHNOLOGY_LIMIT = 18
+# Show meaningful programming languages rather than every
+# format GitHub Linguist happens to identify.
+CORE_LANGUAGES = {
+    "C",
+    "C++",
+    "Dart",
+    "Go",
+    "Java",
+    "JavaScript",
+    "Kotlin",
+    "Nim",
+    "Python",
+    "Rust",
+    "Solidity",
+    "Swift",
+    "TypeScript",
+}
 
-BACKGROUND = "#171916"
-PAPER = "#E9E5D9"
-MUTED = "#A5A597"
-FAINT = "#65695F"
-ACCENT = "#D87850"
-SAGE = "#A4AD8D"
-LINE = "#42463E"
+LANGUAGE_LIMIT = 10
+TECHNOLOGY_LIMIT = 24
+
+# Retro technical-journal palette.
+PAPER = "#F1EBDD"
+PAPER_SHADE = "#E7E0CE"
+INK = "#292A24"
+MUTED = "#77766A"
+FAINT = "#A6A08F"
+RUST = "#B65F3D"
+OLIVE = "#68745A"
+GOLD = "#C49B55"
+BLUE = "#647A83"
+LINE = "#C9C1AE"
+WHITE = "#FAF7EF"
 
 LANGUAGE_PALETTE = [
-    "#D87850",
-    "#A4AD8D",
-    "#D4B77A",
-    "#899BB0",
-    "#C2A4A0",
-    "#B7B6A7",
-    "#788B77",
-    "#C28D61",
-    "#777D92",
+    RUST,
+    OLIVE,
+    GOLD,
+    BLUE,
+    "#9A7168",
+    "#858A73",
+    "#A9824D",
+    "#718B91",
+    "#9B8A9B",
+    "#74705F",
+    "#BD8C72",
 ]
 
 
-# ---------------------------------------------------------
+# =========================================================
 # GITHUB API
-# ---------------------------------------------------------
+# =========================================================
 
 def get_json(url):
     request = urllib.request.Request(
@@ -98,9 +123,9 @@ def get_repositories():
             "page": page,
         })
 
-        url = f"{API}/user/repos?{params}"
-
-        batch = get_json(url)
+        batch = get_json(
+            f"{API}/user/repos?{params}"
+        )
 
         if not batch:
             break
@@ -112,12 +137,14 @@ def get_repositories():
 
         page += 1
 
-    return [
+    eligible = [
         repo for repo in repositories
         if not repo["fork"]
         and not repo["archived"]
         and repo["name"].lower() != PROFILE_REPO
     ]
+
+    return eligible
 
 
 def get_repository_files(repo):
@@ -152,7 +179,9 @@ def get_repository_files(repo):
         urllib.error.HTTPError,
         urllib.error.URLError,
     ) as error:
-        print(f'Could not inspect {repo["name"]}: {error}')
+        print(
+            f'Could not inspect {repo["name"]}: {error}'
+        )
         return set()
 
 
@@ -187,9 +216,9 @@ def read_manifest(repo, path):
         return ""
 
 
-# ---------------------------------------------------------
+# =========================================================
 # TECHNOLOGY DETECTION
-# ---------------------------------------------------------
+# =========================================================
 
 def detect_technologies(repo, files):
     technologies = set()
@@ -225,7 +254,7 @@ def detect_technologies(repo, files):
             manifests[path] = read_manifest(repo, path)
 
     # -----------------------------------------------------
-    # JavaScript / TypeScript ecosystem
+    # JavaScript / TypeScript
     # -----------------------------------------------------
 
     package_dependencies = set()
@@ -266,6 +295,12 @@ def detect_technologies(repo, files):
     ):
         technologies.add("TypeScript")
 
+    if any(
+        path.endswith((".js", ".jsx", ".mjs", ".cjs"))
+        for path in files
+    ):
+        technologies.add("JavaScript")
+
     if "@supabase/supabase-js" in package_dependencies:
         technologies.add("Supabase")
 
@@ -276,8 +311,11 @@ def detect_technologies(repo, files):
     ):
         technologies.add("Firebase")
 
+    if "package.json" in file_names:
+        technologies.add("Node.js")
+
     # -----------------------------------------------------
-    # Dart / Flutter ecosystem
+    # Dart / Flutter
     # -----------------------------------------------------
 
     for path, content in manifests.items():
@@ -305,11 +343,14 @@ def detect_technologies(repo, files):
             ):
                 technologies.add("Firebase")
 
-    if any(path.endswith(".dart") for path in files):
+    if any(
+        path.endswith(".dart")
+        for path in files
+    ):
         technologies.add("Dart")
 
     # -----------------------------------------------------
-    # C / C++ ecosystem
+    # C / C++
     # -----------------------------------------------------
 
     if "CMakeLists.txt" in file_names:
@@ -343,13 +384,19 @@ def detect_technologies(repo, files):
         technologies.add("SFML")
 
     # -----------------------------------------------------
-    # Other programming languages
+    # Other languages
     # -----------------------------------------------------
 
-    if any(path.endswith(".sol") for path in files):
+    if any(
+        path.endswith(".sol")
+        for path in files
+    ):
         technologies.add("Solidity")
 
-    if any(path.endswith(".nim") for path in files):
+    if any(
+        path.endswith(".nim")
+        for path in files
+    ):
         technologies.add("Nim")
 
     if "go.mod" in file_names:
@@ -390,9 +437,9 @@ def detect_technologies(repo, files):
     return technologies
 
 
-# ---------------------------------------------------------
+# =========================================================
 # COLLECT STATISTICS
-# ---------------------------------------------------------
+# =========================================================
 
 def collect_statistics():
     repositories = get_repositories()
@@ -414,7 +461,7 @@ def collect_statistics():
 
         try:
             languages = get_json(
-                f'{API}/repos/{owner}/{name}/languages'
+                f"{API}/repos/{owner}/{name}/languages"
             )
 
             language_totals.update(languages)
@@ -434,39 +481,52 @@ def collect_statistics():
             urllib.error.HTTPError,
             urllib.error.URLError,
         ) as error:
-            print(f"Could not scan {name}: {error}")
+            print(
+                f"Could not scan {name}: {error}"
+            )
 
     return language_totals, technology_counts, scanned
 
 
-# ---------------------------------------------------------
-# SVG DRAWING HELPERS
-# ---------------------------------------------------------
+# =========================================================
+# SVG HELPERS
+# =========================================================
 
 def text(
     x,
     y,
     value,
     size=14,
-    color=PAPER,
-    family="monospace",
+    color=INK,
+    family="Courier New, monospace",
     weight="normal",
     spacing=0,
     anchor="start",
+    italic=False,
 ):
+    style = "italic" if italic else "normal"
+
     return (
         f'<text x="{x}" y="{y}" '
         f'fill="{color}" '
         f'font-family="{family}" '
         f'font-size="{size}" '
         f'font-weight="{weight}" '
+        f'font-style="{style}" '
         f'letter-spacing="{spacing}" '
         f'text-anchor="{anchor}">'
         f'{escape(str(value))}</text>'
     )
 
 
-def rule(x1, y1, x2, y2, color=LINE, stroke=1):
+def rule(
+    x1,
+    y1,
+    x2,
+    y2,
+    color=LINE,
+    stroke=1,
+):
     return (
         f'<line x1="{x1}" y1="{y1}" '
         f'x2="{x2}" y2="{y2}" '
@@ -474,11 +534,18 @@ def rule(x1, y1, x2, y2, color=LINE, stroke=1):
     )
 
 
-def rect(x, y, width, height, color):
+def rect(
+    x,
+    y,
+    width,
+    height,
+    color,
+    radius=0,
+):
     return (
         f'<rect x="{x}" y="{y}" '
         f'width="{width}" height="{height}" '
-        f'fill="{color}"/>'
+        f'rx="{radius}" fill="{color}"/>'
     )
 
 
@@ -491,8 +558,6 @@ def donut_segment(
     end_angle,
     color,
 ):
-    import math
-
     start = math.radians(start_angle)
     end = math.radians(end_angle)
 
@@ -508,7 +573,9 @@ def donut_segment(
     x4 = cx + inner_radius * math.cos(start)
     y4 = cy + inner_radius * math.sin(start)
 
-    large_arc = 1 if end_angle - start_angle > 180 else 0
+    large_arc = (
+        1 if end_angle - start_angle > 180 else 0
+    )
 
     return (
         f'<path d="'
@@ -518,27 +585,70 @@ def donut_segment(
         f'L {x3:.3f} {y3:.3f} '
         f'A {inner_radius} {inner_radius} 0 '
         f'{large_arc} 0 {x4:.3f} {y4:.3f} '
-        f'Z" fill="{color}"/>'
+        f'Z" fill="{color}" '
+        f'stroke="{PAPER}" stroke-width="2"/>'
     )
 
 
-# ---------------------------------------------------------
+# =========================================================
+# LANGUAGE PRESENTATION
+# =========================================================
+
+def prepare_languages(languages):
+    core = Counter({
+        name: amount
+        for name, amount in languages.items()
+        if name in CORE_LANGUAGES
+    })
+
+    items = core.most_common(LANGUAGE_LIMIT)
+
+    # Nim is deliberately retained when detected, even if
+    # its byte count would otherwise put it below the cutoff.
+    if "Nim" in core and "Nim" not in {
+        name for name, _ in items
+    }:
+        if len(items) >= LANGUAGE_LIMIT:
+            items[-1] = ("Nim", core["Nim"])
+        else:
+            items.append(("Nim", core["Nim"]))
+
+    items.sort(
+        key=lambda item: item[1],
+        reverse=True,
+    )
+
+    all_bytes = sum(languages.values())
+
+    displayed_bytes = sum(
+        amount for _, amount in items
+    )
+
+    other_bytes = max(
+        all_bytes - displayed_bytes,
+        0,
+    )
+
+    return items, other_bytes, len(core)
+
+
+# =========================================================
 # REPORT DESIGN
-# ---------------------------------------------------------
+# =========================================================
 
 def generate_svg(languages, technologies, scanned):
-    width = 1000
+    width = 1100
+    margin = 64
 
-    language_items = languages.most_common(
-        LANGUAGE_LIMIT
+    language_items, other_bytes, core_language_count = (
+        prepare_languages(languages)
     )
+
+    total_bytes = sum(languages.values())
 
     technology_items = technologies.most_common(
         TECHNOLOGY_LIMIT
     )
-
-    total_bytes = sum(languages.values())
-    total_languages = len(languages)
 
     categories = [
         (
@@ -549,17 +659,18 @@ def generate_svg(languages, technologies, scanned):
             },
         ),
         (
-            "02 / APPLICATION ENGINEERING",
+            "02 / PRODUCT ENGINEERING",
             {
                 "Flutter", "Dart", "React",
-                "Next.js", "TypeScript",
+                "Next.js", "TypeScript", "JavaScript",
+                "Node.js",
             },
         ),
         (
-            "03 / INFRASTRUCTURE & TOOLS",
+            "03 / PLATFORMS & TOOLING",
             {
                 "Docker", "Firebase", "Supabase",
-                "AWS", "CMake", "OpenCV", "SFML",
+                "CMake", "OpenCV", "SFML",
             },
         ),
     ]
@@ -579,19 +690,21 @@ def generate_svg(languages, technologies, scanned):
         )
 
         if matches:
-            grouped.append((category_name, matches))
+            grouped.append(
+                (category_name, matches)
+            )
 
     remaining = [
-        item
-        for item in technology_items
+        item for item in technology_items
         if item[0] not in assigned
     ]
 
     if remaining:
         grouped.append(
-            ("04 / OTHER TOOLS", remaining)
+            ("04 / OTHER SYSTEMS", remaining)
         )
 
+    # Technology columns.
     column_count = min(
         max(len(grouped), 1),
         3,
@@ -604,43 +717,35 @@ def generate_svg(languages, technologies, scanned):
     for index, group in enumerate(grouped):
         columns[index % column_count].append(group)
 
-    column_x = [54, 378, 702]
-    column_width = 244
+    column_x = [64, 414, 764]
+    column_width = 272
 
     column_heights = []
 
     for column in columns:
-        height_used = 0
+        used = 0
 
         for _, members in column:
-            height_used += (
-                44 + len(members) * 32 + 22
-            )
+            used += 43 + len(members) * 36 + 24
 
-        column_heights.append(height_used)
+        column_heights.append(used)
 
-    technology_section_height = max(
+    technology_height = max(
         column_heights,
         default=0,
     )
 
-    language_rows = (
-        len(language_items) + 1
-    ) // 2
+    # Fixed chart area leaves a dedicated line for Other.
+    chart_top = 350
+    chart_bottom = 680
+    technology_start = 740
+    technology_top = technology_start + 112
 
-    language_section_bottom = max(
-        520,
-        375 + language_rows * 35 + 20,
-    )
-
-    technology_start = language_section_bottom
+    footer_space = 90
 
     height = max(
-        760,
-        technology_start
-        + 130
-        + technology_section_height
-        + 70,
+        1120,
+        technology_top + technology_height + footer_space,
     )
 
     parts = [
@@ -649,112 +754,185 @@ def generate_svg(languages, technologies, scanned):
             f'width="{width}" height="{height}" '
             f'viewBox="0 0 {width} {height}">'
         ),
-        (
-            f'<rect width="{width}" '
-            f'height="{height}" fill="{BACKGROUND}"/>'
-        ),
+        rect(0, 0, width, height, PAPER),
     ]
 
     # -----------------------------------------------------
-    # HEADER
+    # Subtle print-style details
     # -----------------------------------------------------
 
     parts += [
+        rect(0, 0, width, 12, INK),
+        rect(margin, 0, 5, height, RUST),
         text(
-            54, 44,
-            "JKM / ENGINEERING NOTEBOOK",
-            11, ACCENT, spacing=2,
-        ),
-        text(
-            946, 44,
-            "REPOSITORY INTELLIGENCE",
-            10, MUTED, anchor="end", spacing=1,
-        ),
-        rule(54, 66, 946, 66),
-        text(
-            54, 145,
-            "A record of",
-            49, PAPER, "serif",
-        ),
-        text(
-            54, 199,
-            "things built.",
-            49, PAPER, "serif",
-        ),
-        text(
-            56, 235,
-            "LANGUAGES, SYSTEMS & TOOLS ACROSS MY REPOSITORIES",
-            10, MUTED, spacing=1.2,
-        ),
-        text(
-            946, 144,
-            "01", 54, ACCENT, "serif",
+            1036, 30,
+            "VOL. 01",
+            9, MUTED,
             anchor="end",
+            spacing=1.5,
         ),
-        text(
-            946, 169,
-            "FIELD REPORT",
-            10, MUTED, anchor="end", spacing=1,
-        ),
-        text(
-            946, 188,
-            "AUTOMATED INDEX",
-            9, FAINT, anchor="end", spacing=1,
-        ),
-        rule(54, 265, 946, 265),
     ]
 
     # -----------------------------------------------------
-    # LANGUAGE COMPOSITION
+    # Masthead
     # -----------------------------------------------------
 
     parts += [
         text(
-            54, 300,
-            "01 / LANGUAGE COMPOSITION",
-            11, ACCENT, spacing=1.5,
+            margin, 57,
+            "THE ENGINEERING NOTEBOOK",
+            11, RUST,
+            spacing=2.2,
+            weight="bold",
         ),
         text(
-            54, 328,
-            "What the code is written in",
-            20, PAPER, "serif",
+            1036, 57,
+            "A PERSONAL TECHNICAL INDEX",
+            9, MUTED,
+            anchor="end",
+            spacing=1,
+        ),
+        rule(margin, 78, 1036, 78, INK, 1.5),
+        text(
+            margin, 163,
+            "Engineering,",
+            63,
+            INK,
+            "Georgia, serif",
+            weight="bold",
         ),
         text(
-            946, 328,
-            f"{total_languages:02d} LANGUAGES DETECTED",
-            9, MUTED, anchor="end",
+            margin, 226,
+            "in practice.",
+            63,
+            RUST,
+            "Georgia, serif",
+            weight="bold",
+            italic=True,
+        ),
+        text(
+            1036, 160,
+            "A FIELD RECORD",
+            10, OLIVE,
+            anchor="end",
+            spacing=1.5,
+        ),
+        text(
+            1036, 185,
+            "OF CODE, SYSTEMS",
+            9, MUTED,
+            anchor="end",
+            spacing=1,
+        ),
+        text(
+            1036, 202,
+            "AND THINGS BUILT",
+            9, MUTED,
+            anchor="end",
+            spacing=1,
+        ),
+        rule(margin, 260, 1036, 260),
+    ]
+
+    # -----------------------------------------------------
+    # Overview figures
+    # -----------------------------------------------------
+
+    metric_y = 293
+
+    metrics = [
+        (
+            f"{scanned:02d}",
+            "REPOSITORIES",
+        ),
+        (
+            f"{core_language_count:02d}",
+            "CORE LANGUAGES",
+        ),
+        (
+            f"{len(technologies):02d}",
+            "TECHNOLOGIES",
         ),
     ]
 
-    if total_bytes:
+    metric_positions = [margin, 414, 764]
+
+    for index, (value, label) in enumerate(metrics):
+        x = metric_positions[index]
+
+        parts += [
+            text(
+                x, metric_y,
+                value,
+                26,
+                RUST if index == 0 else INK,
+                "Georgia, serif",
+                weight="bold",
+            ),
+            text(
+                x + 52, metric_y - 2,
+                label,
+                9, MUTED,
+                spacing=1,
+            ),
+        ]
+
+    parts.append(
+        rule(margin, 315, 1036, 315)
+    )
+
+    # -----------------------------------------------------
+    # Language composition
+    # -----------------------------------------------------
+
+    parts += [
+        text(
+            margin, 352,
+            "01",
+            12, RUST,
+            weight="bold",
+        ),
+        text(
+            94, 352,
+            "THE LANGUAGE MIX",
+            11, INK,
+            spacing=1.5,
+            weight="bold",
+        ),
+        text(
+            1036, 352,
+            "BY CODE VOLUME",
+            9, MUTED,
+            anchor="end",
+            spacing=1,
+        ),
+        text(
+            margin, 385,
+            "What the repositories are written in.",
+            20, INK,
+            "Georgia, serif",
+        ),
+    ]
+
+    if total_bytes and language_items:
+        cx = 220
+        cy = 520
+        outer_radius = 112
+        inner_radius = 72
+
         display_items = list(language_items)
 
-        displayed_bytes = sum(
-            amount for _, amount in display_items
-        )
-
-        other_bytes = total_bytes - displayed_bytes
-
-        if other_bytes > 0:
+        if other_bytes:
             display_items.append(
                 ("Other", other_bytes)
             )
-
-        # Draw the doughnut chart.
-        cx = 165
-        cy = 422
-
-        outer_radius = 83
-        inner_radius = 52
 
         angle = -90
 
         for index, (name, amount) in enumerate(
             display_items
         ):
-            sweep = (
-                amount / total_bytes
-            ) * 360
+            sweep = amount / total_bytes * 360
 
             color = (
                 FAINT
@@ -764,13 +942,6 @@ def generate_svg(languages, technologies, scanned):
                 ]
             )
 
-            # Slightly shorten a full-circle segment
-            # so the SVG arc remains valid.
-            end_angle = angle + sweep
-
-            if sweep >= 360:
-                end_angle = angle + 359.999
-
             parts.append(
                 donut_segment(
                     cx,
@@ -778,7 +949,7 @@ def generate_svg(languages, technologies, scanned):
                     outer_radius,
                     inner_radius,
                     angle,
-                    end_angle,
+                    angle + sweep,
                     color,
                 )
             )
@@ -787,29 +958,33 @@ def generate_svg(languages, technologies, scanned):
 
         parts += [
             text(
-                cx, cy - 4,
-                f"{total_languages:02d}",
-                27, PAPER, "serif",
+                cx, cy - 5,
+                f"{core_language_count:02d}",
+                37, INK,
+                "Georgia, serif",
+                weight="bold",
                 anchor="middle",
             ),
             text(
-                cx, cy + 17,
+                cx, cy + 19,
                 "LANGUAGES",
-                8, MUTED,
+                9, MUTED,
                 anchor="middle",
                 spacing=1,
             ),
         ]
 
-        # Two-column language legend.
+        # Two-column legend.
+        legend_x = [430, 735]
+
         for index, (name, amount) in enumerate(
             language_items
         ):
-            column = index // 4
-            row = index % 4
+            column = index // 5
+            row = index % 5
 
-            x = 340 + column * 285
-            y = 378 + row * 39
+            x = legend_x[column]
+            y = 425 + row * 43
 
             percentage = (
                 amount / total_bytes * 100
@@ -821,81 +996,115 @@ def generate_svg(languages, technologies, scanned):
 
             parts += [
                 rect(
-                    x, y - 10,
-                    7, 7,
+                    x, y - 12,
+                    9, 9,
                     color,
                 ),
                 text(
-                    x + 17, y - 3,
+                    x + 20, y - 3,
                     name,
-                    12, PAPER,
+                    13, INK,
+                    weight="bold",
                 ),
                 text(
-                    x + 17, y + 15,
+                    x + 20, y + 15,
                     f"{percentage:.1f}%",
                     10, MUTED,
                 ),
             ]
 
-        if other_bytes > 0:
-            percentage = (
+        # Other gets its own full-width row below the
+        # chart and all legend entries.
+        if other_bytes:
+            other_percentage = (
                 other_bytes / total_bytes * 100
             )
 
             parts += [
+                rule(
+                    margin, chart_bottom - 4,
+                    1036, chart_bottom - 4,
+                    LINE,
+                ),
                 rect(
-                    340, 378 + 4 * 39 - 10,
-                    7, 7,
+                    margin, chart_bottom + 15,
+                    9, 9,
                     FAINT,
                 ),
                 text(
-                    357, 378 + 4 * 39 - 3,
-                    "Other",
-                    12, PAPER,
+                    margin + 20,
+                    chart_bottom + 24,
+                    "Other / supporting formats",
+                    11, INK,
+                    weight="bold",
                 ),
                 text(
-                    357, 378 + 4 * 39 + 15,
-                    f"{percentage:.1f}%",
+                    1036,
+                    chart_bottom + 24,
+                    (
+                        f"{other_percentage:.1f}%"
+                        " of total code volume"
+                    ),
                     10, MUTED,
+                    anchor="end",
                 ),
             ]
 
     else:
         parts.append(
             text(
-                54, 390,
+                margin, 480,
                 "No language data available.",
-                12, MUTED,
+                13, MUTED,
             )
         )
 
-    # -----------------------------------------------------
-    # TECHNOLOGY SECTION
-    # -----------------------------------------------------
-
     parts += [
+        text(
+            margin, 715,
+            "Language proportions are based on GitHub Linguist byte counts.",
+            9, MUTED,
+            italic=True,
+        ),
         rule(
-            54, technology_start,
-            946, technology_start,
-        ),
-        text(
-            54, technology_start + 34,
-            "02 / THE TOOLKIT",
-            11, ACCENT, spacing=1.5,
-        ),
-        text(
-            54, technology_start + 63,
-            "Technologies across projects",
-            20, PAPER, "serif",
-        ),
-        text(
-            946, technology_start + 63,
-            f"{scanned:02d} REPOSITORIES SCANNED",
-            10, MUTED, anchor="end",
+            margin, technology_start,
+            1036, technology_start,
+            INK, 1.5,
         ),
     ]
 
-    technology_top = technology_start + 104
+    # -----------------------------------------------------
+    # Technology index
+    # -----------------------------------------------------
+
+    parts += [
+        text(
+            margin, technology_start + 38,
+            "02",
+            12, RUST,
+            weight="bold",
+        ),
+        text(
+            94, technology_start + 38,
+            "THE WORKING TOOLKIT",
+            11, INK,
+            spacing=1.5,
+            weight="bold",
+        ),
+        text(
+            margin, technology_start + 76,
+            "Tools used across projects.",
+            20, INK,
+            "Georgia, serif",
+        ),
+        text(
+            1036, technology_start + 76,
+            "PROJECT FREQUENCY",
+            9, MUTED,
+            anchor="end",
+            spacing=1,
+        ),
+    ]
 
     for column_index, column in enumerate(columns):
         x = column_x[column_index]
@@ -906,15 +1115,18 @@ def generate_svg(languages, technologies, scanned):
                 text(
                     x, y,
                     category_name,
-                    9, SAGE, spacing=0.8,
+                    9, OLIVE,
+                    spacing=0.8,
+                    weight="bold",
                 ),
                 rule(
-                    x, y + 14,
-                    x + column_width, y + 14,
+                    x, y + 15,
+                    x + column_width, y + 15,
+                    LINE,
                 ),
             ]
 
-            y += 43
+            y += 44
 
             for name, count in members:
                 percentage = (
@@ -926,60 +1138,63 @@ def generate_svg(languages, technologies, scanned):
                     text(
                         x, y,
                         name,
-                        12, PAPER,
+                        12, INK,
+                        weight="bold",
                     ),
                     text(
                         x + column_width,
                         y,
-                        f"{count:02d}/{scanned:02d}",
+                        f"{count:02d} / {scanned:02d}",
                         10, MUTED,
                         anchor="end",
                     ),
                     rect(
-                        x, y + 9,
-                        column_width, 2,
-                        LINE,
+                        x, y + 10,
+                        column_width, 3,
+                        PAPER_SHADE,
                     ),
                     rect(
-                        x, y + 9,
+                        x, y + 10,
                         column_width * percentage / 100,
-                        2,
-                        ACCENT,
+                        3,
+                        RUST,
                     ),
                 ]
 
-                y += 32
+                y += 36
 
-            y += 22
+            y += 24
 
     # -----------------------------------------------------
-    # FOOTER
+    # Footer
     # -----------------------------------------------------
 
     timestamp = datetime.now(
         timezone.utc
     ).strftime(
-        "%d %b %Y / %H:%M UTC"
+        "%d %b %Y  /  %H:%M UTC"
     ).upper()
 
-    footer_y = height - 42
+    footer_y = height - 48
 
     parts += [
         rule(
-            54, footer_y - 20,
-            946, footer_y - 20,
+            margin, footer_y - 24,
+            1036, footer_y - 24,
+            INK, 1.5,
         ),
         text(
-            54, footer_y,
-            "MEASURED FROM PUBLIC & PRIVATE REPOSITORIES",
-            9, MUTED, spacing=1,
+            margin, footer_y,
+            "AN AGGREGATE INDEX OF PUBLIC & PRIVATE REPOSITORIES",
+            9, MUTED,
+            spacing=0.7,
         ),
         text(
-            946, footer_y,
+            1036, footer_y,
             timestamp,
-            9, ACCENT,
+            9, RUST,
             anchor="end",
-            spacing=1,
+            spacing=0.7,
         ),
         "</svg>",
     ]
@@ -987,12 +1202,12 @@ def generate_svg(languages, technologies, scanned):
     return "\n".join(parts)
 
 
-# ---------------------------------------------------------
+# =========================================================
 # MAIN
-# ---------------------------------------------------------
+# =========================================================
 
 def main():
-    print("Starting repository analysis...")
+    print("Starting engineering field notes...")
 
     languages, technologies, scanned = (
         collect_statistics()
@@ -1016,14 +1231,12 @@ def main():
         encoding="utf-8",
     )
 
-    print(f"Scanned {scanned} repositories.")
-    print(
-        f"Found {len(languages)} programming languages."
-    )
-    print(
-        f"Detected {len(technologies)} technologies."
-    )
-    print(f"Generated {output}")
+    print()
+    print("Analysis complete.")
+    print(f"Repositories scanned: {scanned}")
+    print(f"Languages detected: {len(languages)}")
+    print(f"Technologies detected: {len(technologies)}")
+    print(f"Generated: {output}")
 
 
 if __name__ == "__main__":
