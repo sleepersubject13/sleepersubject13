@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a retro editorial technology statistics SVG for a GitHub profile README."""
+"""Generate a 1989 handheld cartridge manual technology statistics SVG."""
 
 from __future__ import annotations
 
@@ -28,40 +28,51 @@ MAX_MANIFESTS_PER_TYPE = 5
 MAX_SWIFT_INSPECTION_FILES = 6
 
 SVG_WIDTH = 1000
-MARGIN_X = 64
+MARGIN_X = 52
 RIGHT_X = SVG_WIDTH - MARGIN_X
 CONTENT_WIDTH = SVG_WIDTH - (2 * MARGIN_X)
 
-PIE_RADIUS = 134.0
-PIE_RING_RADIUS = 146.0
-PIE_TICK_OUTER = 152.0
-PIE_CX = 216.0
-LEGEND_X = 408
-LEGEND_VOLUME_X = 820
-LEGEND_ROW_HEIGHT = 36
+LCD_WIDTH = 332
+LCD_HEIGHT = 320
+LCD_SCREEN_X = MARGIN_X + 42
+LCD_SCREEN_SIZE = 270
+PIE_RADIUS = 108.0
+PIE_CX = float(LCD_SCREEN_X + LCD_SCREEN_SIZE / 2.0)
 
-# Warm-paper retro editorial palette (no pure white or pure black)
-COLOR_BG = "#F1EBDD"
-COLOR_TEXT_PRIMARY = "#292820"
-COLOR_TEXT_SECONDARY = "#5E5A4E"
-COLOR_RULE = "#D5CBB8"
-COLOR_RULE_SUBTLE = "#E3DAC8"
-COLOR_TICK = "#8A8270"
-COLOR_OTHER = "#9C9380"
+LEGEND_X = 412
+LEGEND_SLOT_X = LEGEND_X
+LEGEND_SWATCH_X = LEGEND_X + 52
+LEGEND_NAME_X = LEGEND_X + 74
+LEGEND_VOLUME_X = 824
+LEGEND_ROW_HEIGHT = 40
+
+# 1989 Cartridge Manual & DMG Dot-Matrix LCD Palette
+COLOR_PAPER = "#EAE5CE"
+COLOR_INK = "#222C22"
+COLOR_TEXT_MUTED = "#525A48"
+COLOR_FRAME_INNER = "#8C876E"
+COLOR_RULE_SUBTLE = "#C8C2AA"
+COLOR_RULE_DIVIDER = "#B6B096"
+COLOR_BEZEL = "#474C46"
+COLOR_BEZEL_TEXT = "#D5D8CC"
+COLOR_LED_RED = "#C44D3B"
+COLOR_LCD_SCREEN = "#C5CFA1"
+COLOR_LCD_TICK = "#475436"
+COLOR_MODULE_BG = "#DFDAC1"
+COLOR_OTHER = "#928B77"
 
 SLICE_PALETTE = (
-    "#A9573D",  # Terracotta
-    "#657C91",  # Slate blue
-    "#718065",  # Muted olive
-    "#B99750",  # Ochre
-    "#628B8C",  # Muted teal
-    "#7E6474",  # Muted plum
-    "#8C6A54",  # Warm umber
+    "#9E4735",  # Cartridge terracotta
+    "#3B5D6B",  # Deep slate blue
+    "#334B35",  # DMG forest ink
+    "#AD8330",  # Vintage ochre
+    "#4E7875",  # Muted teal
+    "#6F576A",  # Dusty plum
+    "#7D644B",  # Warm umber
 )
 
-FONT_SERIF = "Georgia, 'Times New Roman', serif"
-FONT_SANS = "Arial, Helvetica, sans-serif"
 FONT_MONO = "'Courier New', Courier, monospace"
+FONT_SANS = "Arial, Helvetica, sans-serif"
 
 # Explicit allowlist of actual programming languages (excludes markup, styles,
 # configuration, documentation, build files, and notebooks).
@@ -157,7 +168,7 @@ FLUTTER_BOILERPLATE_PREFIXES = (
 )
 
 CATEGORY_ORDER: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("Languages & systems", ("C++", "C", "Python", "Nim", "Go", "Rust", "Solidity", "CMake")),
+    ("Systems", ("C++", "C", "Python", "Nim", "Go", "Rust", "Solidity", "CMake")),
     ("Web", ("TypeScript", "JavaScript", "React", "Next.js")),
     (
         "Mobile",
@@ -211,7 +222,7 @@ class GitHubAPIError(RuntimeError):
 
 @dataclass(frozen=True)
 class LanguageSlice:
-    """Single language entry prepared for pie chart and ledger rendering."""
+    """Single language entry prepared for pie chart and cartridge ledger rendering."""
 
     name: str
     bytes_count: int
@@ -229,7 +240,7 @@ class TechItem:
 
 @dataclass(frozen=True)
 class TechCategory:
-    """Detected technologies grouped under an editorial category."""
+    """Detected technologies grouped under a cartridge module category."""
 
     name: str
     items: tuple[TechItem, ...]
@@ -251,7 +262,7 @@ def escape_svg_text(value: object) -> str:
 
 
 def format_bytes(num_bytes: int) -> str:
-    """Format byte counts concisely for tabular display."""
+    """Format byte counts concisely for the ROM size column."""
     if num_bytes < 1024:
         return f"{num_bytes} B"
     if num_bytes < 1024 * 1024:
@@ -663,8 +674,8 @@ def detect_technologies(
         elif lower_name in GRADLE_FILENAMES:
             gradle_files.append(path)
 
-    def _inspect_manifests(paths: list[str], parser: Callable[[str, set[str]], None], limit: int = MAX_MANIFESTS_PER_TYPE) -> None:
-        for manifest_path in sorted(paths, key=lambda p: (p.count("/"), len(p)))[:limit]:
+    def _inspect_manifests(paths: list[str], parser: Callable[[str, set[str]], None]) -> None:
+        for manifest_path in sorted(paths, key=lambda p: (p.count("/"), len(p)))[:MAX_MANIFESTS_PER_TYPE]:
             content = read_file_fn(manifest_path)
             if content:
                 parser(content, detected)
@@ -684,7 +695,7 @@ def detect_technologies(
 
 
 def group_technologies(tech_counts: dict[str, int] | set[str]) -> tuple[TechCategory, ...]:
-    """Arrange detected technologies into ordered, non-empty editorial categories."""
+    """Arrange detected technologies into ordered, non-empty cartridge categories."""
     counts = (
         {tech: 1 for tech in tech_counts}
         if isinstance(tech_counts, set)
@@ -833,39 +844,24 @@ def build_pie_chart(
     cy: float,
     radius: float,
 ) -> list[str]:
-    """Build native SVG paths for a solid-center pie chart with precision outer ticks."""
-    elements: list[str] = [
-        f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{PIE_RING_RADIUS:.2f}" '
-        f'fill="none" stroke="{COLOR_RULE}" stroke-width="0.75" />'
-    ]
-    for angle_deg in (-90, 0, 90, 180):
-        rad = math.radians(angle_deg)
-        tx1 = cx + PIE_RING_RADIUS * math.cos(rad)
-        ty1 = cy + PIE_RING_RADIUS * math.sin(rad)
-        tx2 = cx + PIE_TICK_OUTER * math.cos(rad)
-        ty2 = cy + PIE_TICK_OUTER * math.sin(rad)
-        elements.append(
-            f'  <line x1="{tx1:.2f}" y1="{ty1:.2f}" x2="{tx2:.2f}" y2="{ty2:.2f}" '
-            f'stroke="{COLOR_TICK}" stroke-width="1" />'
-        )
-
+    """Build native SVG paths for a solid-center pie chart inside the LCD screen."""
     total_bytes = sum(s.bytes_count for s in slices)
     if not slices or total_bytes <= 0:
-        elements.append(
+        return [
             f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" '
-            f'fill="none" stroke="{COLOR_RULE}" stroke-width="1.5" />'
-        )
-        return elements
+            f'fill="none" stroke="{COLOR_LCD_TICK}" stroke-width="1.5" />'
+        ]
 
     if len(slices) == 1:
         only = slices[0]
-        elements.append(
+        return [
             f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" '
-            f'fill="{only.color}" stroke="{COLOR_BG}" stroke-width="1.2" />'
-        )
-        return elements
+            f'fill="{only.color}" stroke="{COLOR_LCD_SCREEN}" stroke-width="1.5" />'
+        ]
 
+    elements: list[str] = []
     current_deg = -90.0
+
     for idx, sl in enumerate(slices):
         fraction = sl.bytes_count / total_bytes
         if idx == len(slices) - 1:
@@ -878,7 +874,7 @@ def build_pie_chart(
         if sweep_deg >= 359.999:
             elements.append(
                 f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" '
-                f'fill="{sl.color}" stroke="{COLOR_BG}" stroke-width="1.2" />'
+                f'fill="{sl.color}" stroke="{COLOR_LCD_SCREEN}" stroke-width="1.5" />'
             )
             current_deg = end_deg
             continue
@@ -898,14 +894,14 @@ def build_pie_chart(
         )
         elements.append(
             f'  <path d="{path_d}" fill="{sl.color}" '
-            f'stroke="{COLOR_BG}" stroke-width="1.2" stroke-linejoin="round" />'
+            f'stroke="{COLOR_LCD_SCREEN}" stroke-width="1.3" stroke-linejoin="round" />'
         )
         current_deg = end_deg
 
     return elements
 
 
-def _choose_grid_columns(category_count: int) -> int:
+def _choose_module_columns(category_count: int) -> int:
     if category_count <= 1:
         return 1
     if category_count in (2, 4):
@@ -914,7 +910,7 @@ def _choose_grid_columns(category_count: int) -> int:
 
 
 def generate_svg(stats: CollectedStats, year: int | None = None) -> str:
-    """Render the complete retro editorial SVG report with dynamic height."""
+    """Render the complete 1989 handheld cartridge manual SVG with dynamic height."""
     report_year = year if year is not None else datetime.now(timezone.utc).year
     displayed_slices, other_slice = prepare_languages(stats.language_bytes)
     pie_slices = list(displayed_slices)
@@ -924,235 +920,244 @@ def generate_svg(stats: CollectedStats, year: int | None = None) -> str:
     nim_in_api = "Nim" in stats.language_bytes and stats.language_bytes["Nim"] > 0
     show_nim_note = stats.nim_files_detected and not nim_in_api
 
-    tracked_lang_count = sum(
-        1 for lang, count in stats.language_bytes.items() if lang in PROGRAMMING_LANGUAGES and count > 0
-    )
-    detected_tech_count = sum(len(cat.items) for cat in stats.categories)
-
     body: list[str] = []
 
-    # Masthead double-rule
-    body.append(
-        f'  <line x1="{MARGIN_X}" y1="36" x2="{RIGHT_X}" y2="36" stroke="{COLOR_TEXT_PRIMARY}" stroke-width="2" />'
-    )
-    body.append(
-        f'  <line x1="{MARGIN_X}" y1="40" x2="{RIGHT_X}" y2="40" stroke="{COLOR_RULE}" stroke-width="1" />'
-    )
-
-    # Top metadata strip
-    body.append(
-        f'  <text x="{MARGIN_X}" y="58" font-family="{FONT_MONO}" '
-        f'font-size="11" letter-spacing="1.8" fill="{COLOR_TEXT_SECONDARY}">FIELD NOTES / ENGINEERING</text>'
-    )
-    body.append(
-        f'  <text x="{RIGHT_X}" y="58" text-anchor="end" font-family="{FONT_MONO}" '
-        f'font-size="11" letter-spacing="1.8" fill="{COLOR_TEXT_SECONDARY}">EDITION {escape_svg_text(report_year)}</text>'
-    )
-
-    # Main display title + right-hand colophon index
-    body.append(
-        f'  <text x="{MARGIN_X}" y="114" font-family="{FONT_SERIF}" '
-        f'font-size="42" letter-spacing="-0.5" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">Technologies</text>'
-    )
-    body.append(
-        f'  <text x="{MARGIN_X}" y="142" font-family="{FONT_SANS}" '
-        f'font-size="15" fill="{COLOR_TEXT_SECONDARY}">A snapshot of the tools behind my projects.</text>'
-    )
-
-    body.append(
-        f'  <line x1="652" y1="80" x2="652" y2="144" stroke="{COLOR_RULE}" stroke-width="1" />'
-    )
-    index_rows = (
-        ("REPOSITORIES", f"{stats.repositories_scanned} SCANNED"),
-        ("LANGUAGES", f"{tracked_lang_count} TRACKED"),
-        ("STACK ITEMS", f"{detected_tech_count} DETECTED"),
-    )
-    for idx, (label, val) in enumerate(index_rows):
-        row_y = 95 + idx * 20
+    # Cartridge grip lines & top model badges
+    for line_y in (48, 55, 62):
         body.append(
-            f'  <text x="672" y="{row_y}" font-family="{FONT_MONO}" '
-            f'font-size="10.5" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">{label}</text>'
+            f'  <line x1="{MARGIN_X}" y1="{line_y}" x2="210" y2="{line_y}" '
+            f'stroke="{COLOR_INK}" stroke-width="3" />'
         )
-        body.append(
-            f'  <text x="{RIGHT_X}" y="{row_y}" text-anchor="end" font-family="{FONT_MONO}" '
-            f'font-size="11" letter-spacing="0.8" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(val)}</text>'
-        )
-
-    header_rule_y = 164
+    body.append(f'  <rect x="228" y="45" width="232" height="22" fill="{COLOR_INK}" />')
     body.append(
-        f'  <line x1="{MARGIN_X}" y1="{header_rule_y}" x2="{RIGHT_X}" y2="{header_rule_y}" '
-        f'stroke="{COLOR_TEXT_PRIMARY}" stroke-width="1" />'
+        f'  <text x="240" y="60" font-family="{FONT_MONO}" font-weight="bold" '
+        f'font-size="12" letter-spacing="1.5" fill="{COLOR_PAPER}">ROM-CART // TECH-STACK</text>'
+    )
+    model_tag = f"MODEL DMG-{report_year} · {stats.repositories_scanned} REPOS"
+    body.append(
+        f'  <text x="{RIGHT_X}" y="60" text-anchor="end" font-family="{FONT_MONO}" font-weight="bold" '
+        f'font-size="12" letter-spacing="1.4" fill="{COLOR_TEXT_MUTED}">{escape_svg_text(model_tag)}</text>'
     )
 
-    # Section 01: Languages
-    cursor_y = header_rule_y + 38
+    # Title block
     body.append(
-        f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_SERIF}" '
-        f'font-size="22" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">01 / Languages</text>'
+        f'  <text x="{MARGIN_X}" y="114" font-family="{FONT_MONO}" font-weight="bold" '
+        f'font-size="38" letter-spacing="2" fill="{COLOR_INK}">SYSTEM INVENTORY</text>'
     )
     body.append(
-        f'  <text x="{RIGHT_X}" y="{cursor_y}" text-anchor="end" font-family="{FONT_MONO}" '
-        f'font-size="10.5" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">FIG. 01 — BYTE DISTRIBUTION</text>'
+        f'  <text x="{MARGIN_X}" y="138" font-family="{FONT_SANS}" '
+        f'font-size="15" fill="{COLOR_TEXT_MUTED}">'
+        f'Compiled cartridge telemetry of languages, frameworks, and tools.</text>'
     )
-    cursor_y += 20
     body.append(
-        f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_MONO}" '
-        f'font-size="10.5" letter-spacing="1.3" fill="{COLOR_TEXT_SECONDARY}">'
-        f'PROGRAMMING LANGUAGE SHARE BY REPOSITORY BYTES</text>'
+        f'  <line x1="{MARGIN_X}" y1="158" x2="{RIGHT_X}" y2="158" stroke="{COLOR_INK}" stroke-width="2" />'
     )
 
-    block_top = cursor_y + 28
-    pie_block_height = int(2 * PIE_TICK_OUTER) + 26
-    legend_header_h = 24
+    # Section 01: Language Distribution
+    body.append(f'  <rect x="{MARGIN_X}" y="176" width="16" height="16" fill="{SLICE_PALETTE[0]}" />')
+    body.append(
+        f'  <text x="{MARGIN_X + 26}" y="189" font-family="{FONT_MONO}" font-weight="bold" '
+        f'font-size="16" letter-spacing="1.5" fill="{COLOR_INK}">01 // LANGUAGE DISTRIBUTION</text>'
+    )
+    body.append(
+        f'  <text x="{RIGHT_X}" y="189" text-anchor="end" font-family="{FONT_MONO}" '
+        f'font-size="11" letter-spacing="1.2" fill="{COLOR_TEXT_MUTED}">DOT-MATRIX SECTOR SCAN</text>'
+    )
+
+    block_top = 210
+    legend_header_h = 26
     legend_rows_h = len(displayed_slices) * LEGEND_ROW_HEIGHT if displayed_slices else LEGEND_ROW_HEIGHT
-    legend_height = legend_header_h + legend_rows_h
-    main_block_height = max(pie_block_height, legend_height)
+    legend_total_h = legend_header_h + legend_rows_h
+    main_block_height = max(LCD_HEIGHT, legend_total_h)
 
-    pie_cy = block_top + (main_block_height - 26) / 2.0
-    body.extend(build_pie_chart(pie_slices, PIE_CX, pie_cy, PIE_RADIUS))
+    # Authentic Handheld LCD Bezel around Pie Chart
+    bezel_y = block_top + (main_block_height - LCD_HEIGHT) / 2.0
+    screen_y = bezel_y + 16.0
+    pie_cy = screen_y + LCD_SCREEN_SIZE / 2.0
 
-    caption_y = pie_cy + PIE_TICK_OUTER + 18
     body.append(
-        f'  <text x="{PIE_CX:.1f}" y="{caption_y:.1f}" text-anchor="middle" font-family="{FONT_MONO}" '
-        f'font-size="10" letter-spacing="1.3" fill="{COLOR_TEXT_SECONDARY}">FIG. 01 · SOLID PROJECTION</text>'
+        f'  <rect x="{MARGIN_X}" y="{bezel_y:.1f}" width="{LCD_WIDTH}" height="{LCD_HEIGHT}" '
+        f'fill="{COLOR_BEZEL}" />'
+    )
+    body.append(
+        f'  <rect x="{MARGIN_X + 4}" y="{bezel_y + 4:.1f}" width="{LCD_WIDTH - 8}" height="{LCD_HEIGHT - 8}" '
+        f'fill="none" stroke="{COLOR_INK}" stroke-width="2" />'
+    )
+    body.append(
+        f'  <circle cx="{MARGIN_X + 20}" cy="{bezel_y + 75:.1f}" r="4.5" fill="{COLOR_LED_RED}" />'
+    )
+    body.append(
+        f'  <text x="{MARGIN_X + 12}" y="{bezel_y + 92:.1f}" font-family="{FONT_MONO}" '
+        f'font-size="8.5" font-weight="bold" fill="#C5C9BC">BATT</text>'
+    )
+    body.append(
+        f'  <rect x="{LCD_SCREEN_X}" y="{screen_y:.1f}" width="{LCD_SCREEN_SIZE}" height="{LCD_SCREEN_SIZE}" '
+        f'fill="{COLOR_LCD_SCREEN}" stroke="{COLOR_INK}" stroke-width="2" />'
     )
 
+    # Cardinal LCD screen ticks
+    body.append(
+        f'  <line x1="{PIE_CX:.1f}" y1="{screen_y:.1f}" x2="{PIE_CX:.1f}" y2="{screen_y + 10:.1f}" '
+        f'stroke="{COLOR_LCD_TICK}" stroke-width="1.5" />'
+    )
+    body.append(
+        f'  <line x1="{PIE_CX:.1f}" y1="{screen_y + LCD_SCREEN_SIZE - 10:.1f}" '
+        f'x2="{PIE_CX:.1f}" y2="{screen_y + LCD_SCREEN_SIZE:.1f}" '
+        f'stroke="{COLOR_LCD_TICK}" stroke-width="1.5" />'
+    )
+    body.append(
+        f'  <line x1="{LCD_SCREEN_X}" y1="{pie_cy:.1f}" x2="{LCD_SCREEN_X + 10}" y2="{pie_cy:.1f}" '
+        f'stroke="{COLOR_LCD_TICK}" stroke-width="1.5" />'
+    )
+    body.append(
+        f'  <line x1="{LCD_SCREEN_X + LCD_SCREEN_SIZE - 10}" y1="{pie_cy:.1f}" '
+        f'x2="{LCD_SCREEN_X + LCD_SCREEN_SIZE}" y2="{pie_cy:.1f}" '
+        f'stroke="{COLOR_LCD_TICK}" stroke-width="1.5" />'
+    )
+
+    body.extend(build_pie_chart(pie_slices, PIE_CX, pie_cy, PIE_RADIUS))
+    body.append(
+        f'  <text x="{PIE_CX:.1f}" y="{bezel_y + 306:.1f}" text-anchor="middle" font-family="{FONT_MONO}" '
+        f'font-weight="bold" font-size="10.5" letter-spacing="1.5" fill="{COLOR_BEZEL_TEXT}">'
+        f'DOT MATRIX WITH SOLID DATA</text>'
+    )
+
+    # Right-side ROM Ledger
     if displayed_slices:
-        legend_start_y = block_top + (main_block_height - legend_height) / 2.0
-        header_text_y = legend_start_y + 14
+        legend_top = block_top + (main_block_height - legend_total_h) / 2.0
+        header_y = legend_top + 16
         body.append(
-            f'  <text x="{LEGEND_X}" y="{header_text_y:.1f}" font-family="{FONT_MONO}" '
-            f'font-size="10" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">NO.</text>'
+            f'  <text x="{LEGEND_SLOT_X}" y="{header_y:.1f}" font-family="{FONT_MONO}" font-weight="bold" '
+            f'font-size="11" letter-spacing="1.2" fill="{COLOR_TEXT_MUTED}">SLOT</text>'
         )
         body.append(
-            f'  <text x="{LEGEND_X + 34}" y="{header_text_y:.1f}" font-family="{FONT_MONO}" '
-            f'font-size="10" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">LANGUAGE</text>'
+            f'  <text x="{LEGEND_SWATCH_X}" y="{header_y:.1f}" font-family="{FONT_MONO}" font-weight="bold" '
+            f'font-size="11" letter-spacing="1.2" fill="{COLOR_TEXT_MUTED}">LANGUAGE</text>'
         )
         body.append(
-            f'  <text x="{LEGEND_VOLUME_X}" y="{header_text_y:.1f}" text-anchor="end" font-family="{FONT_MONO}" '
-            f'font-size="10" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">VOLUME</text>'
+            f'  <text x="{LEGEND_VOLUME_X}" y="{header_y:.1f}" text-anchor="end" font-family="{FONT_MONO}" '
+            f'font-weight="bold" font-size="11" letter-spacing="1.2" fill="{COLOR_TEXT_MUTED}">ROM SIZE</text>'
         )
         body.append(
-            f'  <text x="{RIGHT_X}" y="{header_text_y:.1f}" text-anchor="end" font-family="{FONT_MONO}" '
-            f'font-size="10" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">SHARE</text>'
+            f'  <text x="{RIGHT_X}" y="{header_y:.1f}" text-anchor="end" font-family="{FONT_MONO}" '
+            f'font-weight="bold" font-size="11" letter-spacing="1.2" fill="{COLOR_TEXT_MUTED}">SHARE</text>'
         )
-        header_line_y = legend_start_y + legend_header_h - 1
+        header_rule_y = legend_top + legend_header_h
         body.append(
-            f'  <line x1="{LEGEND_X}" y1="{header_line_y:.1f}" x2="{RIGHT_X}" y2="{header_line_y:.1f}" '
-            f'stroke="{COLOR_TEXT_PRIMARY}" stroke-width="1" />'
+            f'  <line x1="{LEGEND_X}" y1="{header_rule_y:.1f}" x2="{RIGHT_X}" y2="{header_rule_y:.1f}" '
+            f'stroke="{COLOR_INK}" stroke-width="2" />'
         )
 
-        rows_top = legend_start_y + legend_header_h
+        rows_top = header_rule_y
         for idx, sl in enumerate(displayed_slices):
             row_top = rows_top + idx * LEGEND_ROW_HEIGHT
-            text_y = row_top + 23
-            swatch_y = text_y - 10
-            index_str = f"{idx + 1:02d}"
+            text_y = row_top + 27
+            swatch_y = text_y - 11
+            slot_str = f"{idx + 1:02d}"
             vol_str = format_bytes(sl.bytes_count)
             pct_str = format_percentage(sl.percentage, sl.bytes_count)
 
             body.append(
-                f'  <text x="{LEGEND_X}" y="{text_y:.1f}" font-family="{FONT_MONO}" '
-                f'font-size="11.5" fill="{COLOR_TEXT_SECONDARY}">{index_str}</text>'
+                f'  <text x="{LEGEND_SLOT_X}" y="{text_y:.1f}" font-family="{FONT_MONO}" '
+                f'font-size="13.5" fill="{COLOR_TEXT_MUTED}">{slot_str}</text>'
             )
             body.append(
-                f'  <rect x="{LEGEND_X + 34}" y="{swatch_y:.1f}" width="11" height="11" fill="{sl.color}" />'
+                f'  <rect x="{LEGEND_SWATCH_X}" y="{swatch_y:.1f}" width="12" height="12" '
+                f'fill="{sl.color}" stroke="{COLOR_INK}" stroke-width="1" />'
             )
             body.append(
-                f'  <text x="{LEGEND_X + 54}" y="{text_y:.1f}" font-family="{FONT_SANS}" '
-                f'font-size="15" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(sl.name)}</text>'
+                f'  <text x="{LEGEND_NAME_X}" y="{text_y:.1f}" font-family="{FONT_SANS}" '
+                f'font-weight="bold" font-size="15" fill="{COLOR_INK}">{escape_svg_text(sl.name)}</text>'
             )
             body.append(
                 f'  <text x="{LEGEND_VOLUME_X}" y="{text_y:.1f}" text-anchor="end" font-family="{FONT_MONO}" '
-                f'font-size="12.5" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(vol_str)}</text>'
+                f'font-size="13.5" fill="{COLOR_TEXT_MUTED}">{escape_svg_text(vol_str)}</text>'
             )
             body.append(
                 f'  <text x="{RIGHT_X}" y="{text_y:.1f}" text-anchor="end" font-family="{FONT_MONO}" '
-                f'font-size="14" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(pct_str)}</text>'
+                f'font-weight="bold" font-size="14" fill="{COLOR_INK}">{escape_svg_text(pct_str)}</text>'
             )
             if idx < len(displayed_slices) - 1:
-                rule_y = row_top + LEGEND_ROW_HEIGHT - 1
+                sep_y = row_top + LEGEND_ROW_HEIGHT
                 body.append(
-                    f'  <line x1="{LEGEND_X}" y1="{rule_y:.1f}" x2="{RIGHT_X}" y2="{rule_y:.1f}" '
+                    f'  <line x1="{LEGEND_X}" y1="{sep_y:.1f}" x2="{RIGHT_X}" y2="{sep_y:.1f}" '
                     f'stroke="{COLOR_RULE_SUBTLE}" stroke-width="1" />'
                 )
     else:
         empty_y = block_top + main_block_height / 2.0 + 4
         body.append(
             f'  <text x="{LEGEND_X}" y="{empty_y:.1f}" font-family="{FONT_SANS}" '
-            f'font-size="15" fill="{COLOR_TEXT_SECONDARY}">'
+            f'font-size="15" fill="{COLOR_TEXT_MUTED}">'
             f'No programming language byte statistics available.</text>'
         )
 
     cursor_y = block_top + main_block_height
 
-    # Separate row for Other programming languages (below pie chart & legend)
+    # Separate row for Other programming languages
     if other_slice is not None:
         cursor_y += 18
         body.append(
             f'  <line x1="{MARGIN_X}" y1="{cursor_y}" x2="{RIGHT_X}" y2="{cursor_y}" '
-            f'stroke="{COLOR_RULE}" stroke-width="1" />'
+            f'stroke="{COLOR_RULE_DIVIDER}" stroke-width="1" />'
         )
-        other_text_y = cursor_y + 27
-        other_swatch_y = other_text_y - 10
+        other_text_y = cursor_y + 25
+        other_swatch_y = other_text_y - 11
         other_vol = format_bytes(other_slice.bytes_count)
         other_pct = format_percentage(other_slice.percentage, other_slice.bytes_count)
 
         body.append(
-            f'  <rect x="{MARGIN_X}" y="{other_swatch_y}" width="11" height="11" fill="{other_slice.color}" />'
+            f'  <rect x="{MARGIN_X}" y="{other_swatch_y}" width="12" height="12" '
+            f'fill="{other_slice.color}" stroke="{COLOR_INK}" stroke-width="1" />'
         )
         body.append(
             f'  <text x="{MARGIN_X + 22}" y="{other_text_y}" font-family="{FONT_SANS}" '
-            f'font-size="15" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(other_slice.name)}</text>'
+            f'font-size="14.5" fill="{COLOR_TEXT_MUTED}">{escape_svg_text(other_slice.name)}</text>'
         )
         body.append(
             f'  <text x="{LEGEND_VOLUME_X}" y="{other_text_y}" text-anchor="end" font-family="{FONT_MONO}" '
-            f'font-size="12.5" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(other_vol)}</text>'
+            f'font-size="13" fill="{COLOR_TEXT_MUTED}">{escape_svg_text(other_vol)}</text>'
         )
         body.append(
             f'  <text x="{RIGHT_X}" y="{other_text_y}" text-anchor="end" font-family="{FONT_MONO}" '
-            f'font-size="14" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(other_pct)}</text>'
+            f'font-size="14" fill="{COLOR_TEXT_MUTED}">{escape_svg_text(other_pct)}</text>'
         )
-        cursor_y += 42
+        cursor_y += 38
 
     # Transparent notice if .nim files exist without GitHub language byte counts
     if show_nim_note:
         cursor_y += 12
         body.append(
             f'  <text x="{MARGIN_X}" y="{cursor_y + 12}" font-family="{FONT_MONO}" '
-            f'font-size="11" fill="{COLOR_TEXT_SECONDARY}">'
+            f'font-size="11" fill="{COLOR_TEXT_MUTED}">'
             f'NOTE: .nim source files detected; Nim omitted from GitHub language byte statistics.</text>'
         )
         cursor_y += 22
 
-    # Section 02: Tools & frameworks (adaptive multi-column editorial matrix)
-    cursor_y += 32
+    # Section 02: Equipped Hardware & Tools
+    cursor_y += 24
     body.append(
         f'  <line x1="{MARGIN_X}" y1="{cursor_y}" x2="{RIGHT_X}" y2="{cursor_y}" '
-        f'stroke="{COLOR_TEXT_PRIMARY}" stroke-width="1" />'
+        f'stroke="{COLOR_INK}" stroke-width="2" />'
     )
-    cursor_y += 38
+    cursor_y += 31
+    body.append(f'  <rect x="{MARGIN_X}" y="{cursor_y - 13}" width="16" height="16" fill="{SLICE_PALETTE[1]}" />')
     body.append(
-        f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_SERIF}" '
-        f'font-size="22" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">02 / Tools &amp; frameworks</text>'
+        f'  <text x="{MARGIN_X + 26}" y="{cursor_y}" font-family="{FONT_MONO}" font-weight="bold" '
+        f'font-size="16" letter-spacing="1.5" fill="{COLOR_INK}">02 // EQUIPPED HARDWARE &amp; TOOLS</text>'
     )
     body.append(
         f'  <text x="{RIGHT_X}" y="{cursor_y}" text-anchor="end" font-family="{FONT_MONO}" '
-        f'font-size="10.5" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">TABLE 02 — REPOSITORY INDEX</text>'
+        f'font-size="11" letter-spacing="1.2" fill="{COLOR_TEXT_MUTED}">DETECTED MODULES</text>'
     )
-    cursor_y += 20
-    body.append(
-        f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_MONO}" '
-        f'font-size="10.5" letter-spacing="1.3" fill="{COLOR_TEXT_SECONDARY}">'
-        f'DETECTED ACROSS PROJECT REPOSITORIES</text>'
-    )
-    cursor_y += 28
+    cursor_y += 22
 
     if stats.categories:
-        num_cols = _choose_grid_columns(len(stats.categories))
-        col_gap = 28.0
-        col_width = (CONTENT_WIDTH - (num_cols - 1) * col_gap) / num_cols
-        item_row_h = 28
+        num_cols = _choose_module_columns(len(stats.categories))
+        col_gap = 18.0
+        box_width = (CONTENT_WIDTH - (num_cols - 1) * col_gap) / num_cols
+        header_bar_h = 26.0
+        item_row_h = 26.0
+        box_bottom_pad = 8.0
 
         category_rows = [
             stats.categories[i : i + num_cols]
@@ -1162,89 +1167,101 @@ def generate_svg(stats: CollectedStats, year: int | None = None) -> str:
         for row_idx, cat_row in enumerate(category_rows):
             row_top = cursor_y
             max_items = max(len(cat.items) for cat in cat_row)
+            row_box_h = header_bar_h + (max_items * item_row_h) + box_bottom_pad
 
             for col_idx, category in enumerate(cat_row):
-                col_x = MARGIN_X + col_idx * (col_width + col_gap)
-                col_right = col_x + col_width
+                box_x = MARGIN_X + col_idx * (box_width + col_gap)
+                box_right = box_x + box_width
+                mod_label = f"{len(category.items)} ACTIVE"
 
                 body.append(
-                    f'  <line x1="{col_x:.1f}" y1="{row_top}" x2="{col_right:.1f}" y2="{row_top}" '
-                    f'stroke="{COLOR_TEXT_PRIMARY}" stroke-width="1.5" />'
+                    f'  <rect x="{box_x:.1f}" y="{row_top}" width="{box_width:.1f}" height="{row_box_h:.1f}" '
+                    f'fill="{COLOR_MODULE_BG}" stroke="{COLOR_INK}" stroke-width="1.5" />'
                 )
                 body.append(
-                    f'  <text x="{col_x:.1f}" y="{row_top + 20}" font-family="{FONT_MONO}" '
-                    f'font-size="10.5" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">'
+                    f'  <rect x="{box_x:.1f}" y="{row_top}" width="{box_width:.1f}" height="{header_bar_h:.1f}" '
+                    f'fill="{COLOR_INK}" />'
+                )
+                body.append(
+                    f'  <text x="{box_x + 12:.1f}" y="{row_top + 17}" font-family="{FONT_MONO}" '
+                    f'font-weight="bold" font-size="11" letter-spacing="1.1" fill="{COLOR_PAPER}">'
                     f'{escape_svg_text(category.name.upper())}</text>'
                 )
                 body.append(
-                    f'  <line x1="{col_x:.1f}" y1="{row_top + 30}" x2="{col_right:.1f}" y2="{row_top + 30}" '
-                    f'stroke="{COLOR_RULE}" stroke-width="1" />'
+                    f'  <text x="{box_right - 12:.1f}" y="{row_top + 17}" text-anchor="end" '
+                    f'font-family="{FONT_MONO}" font-size="10" letter-spacing="0.8" fill="{COLOR_RULE_SUBTLE}">'
+                    f'{escape_svg_text(mod_label)}</text>'
                 )
 
-                items_top = row_top + 30
+                items_top = row_top + header_bar_h
                 for item_idx, item in enumerate(category.items):
                     item_top = items_top + item_idx * item_row_h
-                    baseline_y = item_top + 19
+                    baseline_y = item_top + 18
                     repo_word = "repo" if item.repo_count == 1 else "repos"
                     count_label = f"{item.repo_count} {repo_word}"
 
                     body.append(
-                        f'  <text x="{col_x:.1f}" y="{baseline_y}" font-family="{FONT_SANS}" '
-                        f'font-size="14.5" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(item.name)}</text>'
+                        f'  <text x="{box_x + 12:.1f}" y="{baseline_y}" font-family="{FONT_SANS}" '
+                        f'font-size="13.5" fill="{COLOR_INK}">{escape_svg_text(item.name)}</text>'
                     )
                     body.append(
-                        f'  <text x="{col_right:.1f}" y="{baseline_y}" text-anchor="end" font-family="{FONT_MONO}" '
-                        f'font-size="11" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(count_label)}</text>'
+                        f'  <text x="{box_right - 12:.1f}" y="{baseline_y}" text-anchor="end" '
+                        f'font-family="{FONT_MONO}" font-size="11" fill="{COLOR_TEXT_MUTED}">'
+                        f'{escape_svg_text(count_label)}</text>'
                     )
                     if item_idx < len(category.items) - 1:
                         sep_y = item_top + item_row_h
                         body.append(
-                            f'  <line x1="{col_x:.1f}" y1="{sep_y}" x2="{col_right:.1f}" y2="{sep_y}" '
+                            f'  <line x1="{box_x + 12:.1f}" y1="{sep_y}" x2="{box_right - 12:.1f}" y2="{sep_y}" '
                             f'stroke="{COLOR_RULE_SUBTLE}" stroke-width="1" />'
                         )
 
-            cursor_y = row_top + 30 + (max_items * item_row_h) + 8
+            cursor_y = row_top + row_box_h
             if row_idx < len(category_rows) - 1:
-                cursor_y += 24
+                cursor_y += 18
     else:
         body.append(
             f'  <text x="{MARGIN_X}" y="{cursor_y + 20}" font-family="{FONT_SANS}" '
-            f'font-size="15" fill="{COLOR_TEXT_SECONDARY}">'
+            f'font-size="15" fill="{COLOR_TEXT_MUTED}">'
             f'No supported tools or frameworks detected across scanned repositories.</text>'
         )
-        cursor_y += 38
+        cursor_y += 36
 
-    # Colophon footer double-rule
-    cursor_y += 28
-    body.append(
-        f'  <line x1="{MARGIN_X}" y1="{cursor_y}" x2="{RIGHT_X}" y2="{cursor_y}" '
-        f'stroke="{COLOR_RULE}" stroke-width="1" />'
-    )
-    body.append(
-        f'  <line x1="{MARGIN_X}" y1="{cursor_y + 4}" x2="{RIGHT_X}" y2="{cursor_y + 4}" '
-        f'stroke="{COLOR_TEXT_PRIMARY}" stroke-width="2" />'
-    )
-
-    footer_y = cursor_y + 26
+    # Footer
+    footer_y = cursor_y + 34
     repo_label = f"{stats.repositories_scanned} REPOSITORIES SCANNED"
     body.append(
-        f'  <text x="{MARGIN_X}" y="{footer_y}" font-family="{FONT_MONO}" '
-        f'font-size="10.5" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">'
+        f'  <text x="{MARGIN_X}" y="{footer_y}" font-family="{FONT_MONO}" font-weight="bold" '
+        f'font-size="11" letter-spacing="1.3" fill="{COLOR_TEXT_MUTED}">'
         f'{escape_svg_text(repo_label)}</text>'
     )
     body.append(
-        f'  <text x="{RIGHT_X}" y="{footer_y}" text-anchor="end" font-family="{FONT_MONO}" '
-        f'font-size="10.5" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">AUTOMATICALLY UPDATED</text>'
+        f'  <text x="{RIGHT_X}" y="{footer_y}" text-anchor="end" font-family="{FONT_MONO}" font-weight="bold" '
+        f'font-size="11" letter-spacing="1.3" fill="{COLOR_TEXT_MUTED}">'
+        f'PRESS START · AUTOMATICALLY UPDATED</text>'
     )
 
-    total_height = footer_y + 34
+    total_height = int(math.ceil(footer_y + 44))
+
+    # Outer cartridge manual stepped frame (computed after total_height is finalized)
+    frame_elements = [
+        f'  <rect x="20" y="20" width="{SVG_WIDTH - 40}" height="{total_height - 40}" '
+        f'fill="none" stroke="{COLOR_INK}" stroke-width="3" />',
+        f'  <rect x="28" y="28" width="{SVG_WIDTH - 56}" height="{total_height - 56}" '
+        f'fill="none" stroke="{COLOR_FRAME_INNER}" stroke-width="1" />',
+        f'  <rect x="16" y="16" width="10" height="10" fill="{COLOR_INK}" />',
+        f'  <rect x="{SVG_WIDTH - 26}" y="16" width="10" height="10" fill="{COLOR_INK}" />',
+        f'  <rect x="16" y="{total_height - 26}" width="10" height="10" fill="{COLOR_INK}" />',
+        f'  <rect x="{SVG_WIDTH - 26}" y="{total_height - 26}" width="10" height="10" fill="{COLOR_INK}" />',
+    ]
 
     svg_lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{SVG_WIDTH}" height="{total_height}" '
         f'viewBox="0 0 {SVG_WIDTH} {total_height}" role="img" aria-labelledby="svg-title svg-desc">',
-        '  <title id="svg-title">Technologies Report</title>',
-        '  <desc id="svg-desc">Editorial summary of programming language distribution and detected tools.</desc>',
-        f'  <rect x="0" y="0" width="{SVG_WIDTH}" height="{total_height}" fill="{COLOR_BG}" />',
+        '  <title id="svg-title">System Inventory Report</title>',
+        '  <desc id="svg-desc">Retro cartridge manual summary of programming language distribution and detected tools.</desc>',
+        f'  <rect x="0" y="0" width="{SVG_WIDTH}" height="{total_height}" fill="{COLOR_PAPER}" />',
+        *frame_elements,
         *body,
         "</svg>",
     ]
@@ -1252,7 +1269,7 @@ def generate_svg(stats: CollectedStats, year: int | None = None) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate retro technology statistics SVG.")
+    parser = argparse.ArgumentParser(description="Generate retro cartridge manual technology statistics SVG.")
     parser.add_argument(
         "--output",
         type=Path,
