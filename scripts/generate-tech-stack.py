@@ -1,763 +1,1040 @@
+#!/usr/bin/env python3
+"""Generate a retro editorial technology statistics SVG for a GitHub profile README."""
+
+from __future__ import annotations
+
+import argparse
+import base64
+from dataclasses import dataclass
+from datetime import datetime, timezone
 import json
 import math
 import os
+from pathlib import Path
+import re
+import sys
+import time
+from typing import Any, Callable
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections import Counter
-from datetime import datetime, timezone
-from html import escape
-from pathlib import Path
+from xml.sax.saxutils import escape as xml_escape
+
+GITHUB_API_BASE = "https://api.github.com"
+DEFAULT_OUTPUT_PATH = Path("assets/tech-stack.svg")
+REQUEST_TIMEOUT_SECONDS = 20
+MAX_DISPLAYED_LANGUAGES = 7
+MAX_MANIFESTS_PER_TYPE = 5
+
+SVG_WIDTH = 1000
+MARGIN_X = 64
+RIGHT_X = SVG_WIDTH - MARGIN_X
+CONTENT_WIDTH = SVG_WIDTH - (2 * MARGIN_X)
+
+PIE_RADIUS = 132.0
+PIE_CX = float(MARGIN_X + int(PIE_RADIUS) + 16)
+LEGEND_X = 412
+LEGEND_ROW_HEIGHT = 36
+
+# Warm-paper retro editorial palette (no pure white or pure black)
+COLOR_BG = "#F1EBDD"
+COLOR_TEXT_PRIMARY = "#292820"
+COLOR_TEXT_SECONDARY = "#5E5A4E"
+COLOR_RULE = "#D5CBB8"
+COLOR_RULE_SUBTLE = "#E3DAC8"
+COLOR_OTHER = "#9C9380"
+
+SLICE_PALETTE = (
+    "#A9573D",  # Terracotta
+    "#657C91",  # Slate blue
+    "#718065",  # Muted olive
+    "#B99750",  # Ochre
+    "#628B8C",  # Muted teal
+    "#7E6474",  # Muted plum
+    "#8C6A54",  # Warm umber
+)
+
+FONT_SERIF = "Georgia, 'Times New Roman', serif"
+FONT_SANS = "Arial, Helvetica, sans-serif"
+FONT_MONO = "'Courier New', Courier, monospace"
+
+# Explicit allowlist of actual programming languages (excludes markup, styles,
+# configuration, documentation, build files, and notebooks).
+PROGRAMMING_LANGUAGES = frozenset(
+    {
+        "Ada",
+        "Assembly",
+        "Bash",
+        "C",
+        "C#",
+        "C++",
+        "Cairo",
+        "Clojure",
+        "COBOL",
+        "CoffeeScript",
+        "Common Lisp",
+        "Crystal",
+        "Cuda",
+        "D",
+        "Dart",
+        "Elixir",
+        "Elm",
+        "Emacs Lisp",
+        "Erlang",
+        "F#",
+        "Fortran",
+        "GDScript",
+        "Go",
+        "Groovy",
+        "Haskell",
+        "Haxe",
+        "Java",
+        "JavaScript",
+        "Julia",
+        "Kotlin",
+        "Lua",
+        "Mojo",
+        "Move",
+        "Nim",
+        "Objective-C",
+        "Objective-C++",
+        "OCaml",
+        "Pascal",
+        "Perl",
+        "PHP",
+        "PowerShell",
+        "PureScript",
+        "Python",
+        "R",
+        "Racket",
+        "Reason",
+        "ReScript",
+        "Ruby",
+        "Rust",
+        "Scala",
+        "Scheme",
+        "Shell",
+        "Solidity",
+        "Swift",
+        "Tcl",
+        "TypeScript",
+        "V",
+        "Vala",
+        "Vim Script",
+        "Visual Basic .NET",
+        "Vyper",
+        "WebAssembly",
+        "Zig",
+    }
+)
+
+IGNORED_PATH_PARTS = frozenset(
+    {
+        ".dart_tool",
+        ".git",
+        ".next",
+        ".venv",
+        "__pycache__",
+        "build",
+        "dist",
+        "node_modules",
+        "target",
+        "vendor",
+        "venv",
+    }
+)
+
+CATEGORY_ORDER: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Languages & systems", ("C++", "C", "Python", "Nim", "Go", "Rust", "Solidity", "CMake")),
+    ("Web", ("TypeScript", "JavaScript", "React", "Next.js")),
+    ("Mobile", ("Flutter", "Dart")),
+    ("Backend & data", ("Supabase", "Firebase", "PostgreSQL")),
+    ("Infrastructure", ("Docker",)),
+)
+
+CPP_EXTENSIONS = (".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx")
+NIM_EXTENSIONS = (".nim", ".nims", ".nimble")
+TS_EXTENSIONS = (".ts", ".tsx")
+JS_EXTENSIONS = (".js", ".jsx", ".mjs", ".cjs")
+DOCKER_COMPOSE_FILENAMES = frozenset(
+    {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"}
+)
+
+POSTGRES_PACKAGES = frozenset(
+    {"pg", "postgres", "pg-promise", "@neondatabase/serverless", "psycopg2", "psycopg2-binary", "psycopg", "asyncpg", "pg8000"}
+)
 
 
-# --------------------------------------------------
-# Configuration
-# --------------------------------------------------
+class GitHubAPIError(RuntimeError):
+    """Raised when a GitHub API call fails."""
 
-USERNAME = os.environ["GITHUB_USERNAME"]
-TOKEN = os.environ["REPOSITORIES_TOKEN"]
-
-PROFILE_REPO = USERNAME.lower()
-API = "https://api.github.com"
-
-OUTPUT = Path("assets/tech-stack.svg")
-
-# Only include actual programming languages in the chart.
-# HTML, CSS, JSON, YAML, Markdown, and similar formats
-# are deliberately excluded.
-
-PROGRAMMING_LANGUAGES = {
-    "C++", "C", "Python", "TypeScript", "JavaScript",
-    "Dart", "Solidity", "Nim", "Rust", "Go", "Java",
-    "Kotlin", "Swift", "Ruby", "PHP", "C#", "Shell",
-    "Lua", "Elixir", "Haskell", "Scala", "OCaml",
-    "Julia", "R", "Perl", "PowerShell", "Zig",
-}
-
-MAX_LANGUAGES = 7
-
-LANGUAGE_COLORS = {
-    "C++": "#B65D42",
-    "C": "#657C91",
-    "Python": "#B99750",
-    "TypeScript": "#597A91",
-    "JavaScript": "#C4A34E",
-    "Dart": "#628B8C",
-    "Solidity": "#81749A",
-    "Nim": "#A66E4F",
-    "Rust": "#A65F48",
-    "Go": "#659B9A",
-    "Java": "#B66F50",
-    "Kotlin": "#81749A",
-    "Swift": "#C27A50",
-    "Ruby": "#A65D5D",
-    "PHP": "#777B9B",
-    "C#": "#71865D",
-    "Shell": "#8B8B65",
-    "Lua": "#7185A0",
-    "Elixir": "#987DAA",
-    "Haskell": "#8C795F",
-    "Scala": "#A65D5D",
-    "OCaml": "#B17B50",
-    "Julia": "#718B75",
-    "R": "#7185A0",
-    "Perl": "#777B9B",
-    "PowerShell": "#628B8C",
-    "Zig": "#C27A50",
-}
-
-# Warm, neutral colours. The SVG has its own background,
-# so it looks consistent in GitHub light and dark themes.
-
-BG = "#F1EBDD"
-INK = "#292820"
-MUTED = "#777365"
-FAINT = "#A59D8B"
-RULE = "#D5CBB8"
-ACCENT = "#A9573D"
-PAPER_WHITE = "#F8F4EA"
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(f"GitHub API error ({status}): {message}")
+        self.status = status
+        self.message = message
 
 
-# --------------------------------------------------
-# GitHub API
-# --------------------------------------------------
+@dataclass(frozen=True)
+class LanguageSlice:
+    """Single language entry prepared for pie chart and legend rendering."""
 
-HEADERS = {
-    "Authorization": f"Bearer {TOKEN}",
-    "Accept": "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "github-tech-stack-generator",
-}
+    name: str
+    bytes_count: int
+    percentage: float
+    color: str
 
 
-def request(url, accept=None):
-    headers = HEADERS.copy()
+@dataclass(frozen=True)
+class TechCategory:
+    """Detected technologies grouped under an editorial category."""
 
-    if accept:
-        headers["Accept"] = accept
-
-    req = urllib.request.Request(url, headers=headers)
-
-    with urllib.request.urlopen(req, timeout=30) as response:
-        return response.read()
+    name: str
+    technologies: tuple[str, ...]
 
 
-def get_json(url):
-    return json.loads(request(url).decode("utf-8"))
+@dataclass(frozen=True)
+class CollectedStats:
+    """Aggregated GitHub statistics across scanned repositories."""
+
+    repositories_scanned: int
+    language_bytes: dict[str, int]
+    categories: tuple[TechCategory, ...]
+    nim_files_detected: bool
 
 
-def get_repositories():
-    """Fetch repositories owned by the authenticated user."""
+def escape_svg_text(value: object) -> str:
+    """Escape text for safe inclusion inside SVG attributes and text nodes."""
+    return xml_escape(str(value), {'"': "&quot;", "'": "&apos;"})
 
-    repositories = []
-    page = 1
 
-    while True:
-        url = (
-            f"{API}/user/repos"
-            f"?visibility=all"
-            f"&affiliation=owner"
-            f"&per_page=100"
-            f"&page={page}"
-        )
+def _parse_next_link(link_header: str | None) -> str | None:
+    if not link_header:
+        return None
+    for part in link_header.split(","):
+        segments = [seg.strip() for seg in part.split(";")]
+        if len(segments) >= 2 and 'rel="next"' in segments[1:]:
+            url_part = segments[0]
+            if url_part.startswith("<") and url_part.endswith(">"):
+                return url_part[1:-1]
+    return None
 
-        batch = get_json(url)
 
-        if not batch:
-            break
+def get_json(url: str, token: str, timeout: int = REQUEST_TIMEOUT_SECONDS) -> tuple[Any, dict[str, str]]:
+    """Perform an authenticated GET request and return parsed JSON plus lowercased headers."""
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "retro-tech-stack-svg-generator",
+    }
+    request = urllib.request.Request(url, headers=headers, method="GET")
 
-        for repo in batch:
-            if repo["name"].lower() == PROFILE_REPO:
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            raw_body = response.read().decode("utf-8")
+            resp_headers = {k.lower(): v for k, v in response.headers.items()}
+            data = json.loads(raw_body) if raw_body else None
+            remaining = resp_headers.get("x-ratelimit-remaining")
+            if remaining is not None and remaining.isdigit() and int(remaining) <= 5:
+                print(f"Warning: GitHub API rate limit low ({remaining} remaining).", file=sys.stderr)
+            return data, resp_headers
+    except urllib.error.HTTPError as exc:
+        resp_headers = {k.lower(): v for k, v in exc.headers.items()} if exc.headers else {}
+        body_text = ""
+        try:
+            body_text = exc.read().decode("utf-8", errors="replace")
+        except Exception:
+            body_text = ""
+
+        detail = exc.reason or "HTTP error"
+        if body_text:
+            try:
+                parsed_err = json.loads(body_text)
+                if isinstance(parsed_err, dict) and parsed_err.get("message"):
+                    detail = str(parsed_err["message"])
+            except json.JSONDecodeError:
+                detail = body_text.strip()[:200] or detail
+
+        if exc.code in (403, 429) and (
+            resp_headers.get("x-ratelimit-remaining") == "0" or "rate limit" in detail.lower()
+        ):
+            reset_raw = resp_headers.get("x-ratelimit-reset")
+            if reset_raw and reset_raw.isdigit():
+                wait_s = max(0, int(reset_raw) - int(time.time()))
+                detail = f"{detail} (rate limit resets in ~{wait_s}s)"
+        raise GitHubAPIError(exc.code, detail) from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Network error contacting GitHub API: {exc.reason}") from exc
+    except TimeoutError as exc:
+        raise RuntimeError(f"Timed out contacting GitHub API after {timeout}s") from exc
+
+
+def get_repositories(username: str, token: str) -> list[dict[str, Any]]:
+    """Fetch owned public/private repositories, excluding forks, archives, and the profile repo."""
+    target_user = username.strip().lower()
+    next_url: str | None = (
+        f"{GITHUB_API_BASE}/user/repos?affiliation=owner&visibility=all&sort=updated&per_page=100"
+    )
+    repositories: list[dict[str, Any]] = []
+
+    while next_url:
+        payload, headers = get_json(next_url, token)
+        if not isinstance(payload, list):
+            raise RuntimeError("Unexpected GitHub API response when listing repositories.")
+
+        for repo in payload:
+            owner_login = str(repo.get("owner", {}).get("login", "")).lower()
+            repo_name = str(repo.get("name", ""))
+            if target_user and owner_login != target_user:
                 continue
-
+            if repo_name.lower() == target_user:
+                continue
             if repo.get("fork") or repo.get("archived"):
                 continue
-
             repositories.append(repo)
 
-        page += 1
+        next_url = _parse_next_link(headers.get("link"))
 
     return repositories
 
 
-def get_repository_languages(repo):
-    owner = repo["owner"]["login"]
-    name = repo["name"]
+def get_repository_languages(owner: str, repo_name: str, token: str) -> dict[str, int]:
+    """Fetch Linguist byte counts for a repository."""
+    encoded_owner = urllib.parse.quote(owner, safe="")
+    encoded_repo = urllib.parse.quote(repo_name, safe="")
+    url = f"{GITHUB_API_BASE}/repos/{encoded_owner}/{encoded_repo}/languages"
+    payload, _ = get_json(url, token)
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"Unexpected language payload for {owner}/{repo_name}.")
 
-    url = f"{API}/repos/{owner}/{name}/languages"
-
-    return get_json(url)
-
-
-def get_repository_files(repo):
-    """Get file paths from the repository's default branch."""
-
-    owner = repo["owner"]["login"]
-    name = repo["name"]
-    branch = repo["default_branch"]
-
-    url = (
-        f"{API}/repos/{owner}/{name}"
-        f"/git/trees/{urllib.parse.quote(branch, safe='')}"
-        f"?recursive=1"
-    )
-
-    data = get_json(url)
-
-    if data.get("truncated"):
-        print(f"Warning: file tree truncated for {name}")
-
-    return [
-        item["path"]
-        for item in data.get("tree", [])
-        if item["type"] == "blob"
-    ]
+    result: dict[str, int] = {}
+    for lang, count in payload.items():
+        if isinstance(lang, str) and isinstance(count, int) and count > 0:
+            result[lang] = count
+    return result
 
 
-def read_repository_file(repo, path):
-    """Read a small repository file using the authenticated API."""
+def get_repository_files(
+    owner: str,
+    repo_name: str,
+    default_branch: str,
+    token: str,
+    repo_size: int = 1,
+) -> list[str]:
+    """Fetch all blob file paths from the repository's default branch tree."""
+    if not default_branch:
+        return []
 
-    owner = repo["owner"]["login"]
-    name = repo["name"]
-
-    encoded_path = urllib.parse.quote(path, safe="/")
-
-    url = (
-        f"{API}/repos/{owner}/{name}"
-        f"/contents/{encoded_path}"
-    )
+    encoded_owner = urllib.parse.quote(owner, safe="")
+    encoded_repo = urllib.parse.quote(repo_name, safe="")
+    encoded_branch = urllib.parse.quote(default_branch, safe="")
+    url = f"{GITHUB_API_BASE}/repos/{encoded_owner}/{encoded_repo}/git/trees/{encoded_branch}?recursive=1"
 
     try:
-        content = request(
-            url,
-            accept="application/vnd.github.raw+json",
+        payload, _ = get_json(url, token)
+    except GitHubAPIError as exc:
+        if exc.status == 409 and "empty" in exc.message.lower():
+            return []
+        if exc.status == 404 and repo_size == 0:
+            return []
+        raise
+
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"Unexpected git tree payload for {owner}/{repo_name}.")
+
+    if payload.get("truncated"):
+        print(f"Warning: Git tree truncated for {owner}/{repo_name}; some files were skipped.", file=sys.stderr)
+
+    paths: list[str] = []
+    for entry in payload.get("tree", []):
+        if entry.get("type") == "blob" and isinstance(entry.get("path"), str):
+            paths.append(entry["path"])
+    return paths
+
+
+def read_repository_file(
+    owner: str,
+    repo_name: str,
+    file_path: str,
+    token: str,
+    ref: str | None = None,
+) -> str | None:
+    """Read a repository file via the authenticated GitHub Contents API."""
+    encoded_owner = urllib.parse.quote(owner, safe="")
+    encoded_repo = urllib.parse.quote(repo_name, safe="")
+    encoded_path = urllib.parse.quote(file_path, safe="/")
+    url = f"{GITHUB_API_BASE}/repos/{encoded_owner}/{encoded_repo}/contents/{encoded_path}"
+    if ref:
+        url = f"{url}?ref={urllib.parse.quote(ref, safe='')}"
+
+    try:
+        payload, _ = get_json(url, token)
+    except GitHubAPIError as exc:
+        if exc.status == 404:
+            return None
+        raise
+
+    if not isinstance(payload, dict):
+        return None
+    if payload.get("encoding") != "base64" or not isinstance(payload.get("content"), str):
+        return None
+
+    try:
+        raw_bytes = base64.b64decode(payload["content"])
+        return raw_bytes.decode("utf-8", errors="replace")
+    except Exception:
+        return None
+
+
+def _is_ignored_path(path: str) -> bool:
+    parts = path.split("/")
+    return any(part in IGNORED_PATH_PARTS for part in parts[:-1])
+
+
+def _parse_package_json(content: str, detected: set[str]) -> None:
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError:
+        return
+    if not isinstance(data, dict):
+        return
+
+    deps: set[str] = set()
+    for section in ("dependencies", "devDependencies", "peerDependencies"):
+        block = data.get(section)
+        if isinstance(block, dict):
+            deps.update(str(name).lower() for name in block.keys())
+
+    if "typescript" in deps:
+        detected.add("TypeScript")
+    if "react" in deps or "react-dom" in deps:
+        detected.add("React")
+    if "next" in deps:
+        detected.add("Next.js")
+    if "supabase" in deps or any(d.startswith("@supabase/") for d in deps):
+        detected.add("Supabase")
+    if "firebase" in deps or "firebase-admin" in deps or any(d.startswith("@firebase/") for d in deps):
+        detected.add("Firebase")
+    if deps & POSTGRES_PACKAGES:
+        detected.add("PostgreSQL")
+
+
+def _parse_pubspec_yaml(content: str, detected: set[str]) -> None:
+    detected.add("Dart")
+    in_deps = False
+    for raw_line in content.splitlines():
+        line = raw_line.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        stripped = line.strip()
+        if indent == 0:
+            in_deps = stripped in ("dependencies:", "dev_dependencies:", "dependency_overrides:")
+            continue
+        if in_deps and ":" in stripped and indent <= 4:
+            pkg = stripped.split(":", 1)[0].strip().lower()
+            if pkg == "flutter":
+                detected.add("Flutter")
+            elif pkg in ("supabase", "supabase_flutter"):
+                detected.add("Supabase")
+            elif pkg in ("firebase_core", "firebase_auth", "cloud_firestore", "firebase_database"):
+                detected.add("Firebase")
+
+
+def _parse_python_requirements(content: str, detected: set[str]) -> None:
+    for raw_line in content.splitlines():
+        line = raw_line.split("#", 1)[0].strip().lower()
+        if not line or line.startswith("-"):
+            continue
+        match = re.match(r"^([a-z0-9_.-]+)", line)
+        if not match:
+            continue
+        pkg = match.group(1).replace("_", "-")
+        if pkg in ("supabase", "supabase-py"):
+            detected.add("Supabase")
+        elif pkg in ("firebase-admin", "pyrebase4"):
+            detected.add("Firebase")
+        elif pkg in POSTGRES_PACKAGES:
+            detected.add("PostgreSQL")
+
+
+def _parse_pyproject_toml(content: str, detected: set[str]) -> None:
+    lowered = content.lower()
+    if re.search(r"""["']supabase(-py)?["'\s<>=~]""", lowered):
+        detected.add("Supabase")
+    if re.search(r"""["']firebase-admin["'\s<>=~]""", lowered):
+        detected.add("Firebase")
+    if re.search(r"""["'](psycopg2(-binary)?|psycopg|asyncpg|pg8000)["'\s<>=~]""", lowered):
+        detected.add("PostgreSQL")
+
+
+def _parse_docker_compose(content: str, detected: set[str]) -> None:
+    if re.search(r"^\s*image\s*:\s*['\"]?[^#\n]*postgres", content, flags=re.IGNORECASE | re.MULTILINE):
+        detected.add("PostgreSQL")
+
+
+def detect_technologies(
+    repo_files: list[str],
+    read_file_fn: Callable[[str], str | None],
+) -> tuple[set[str], bool]:
+    """Detect technologies and whether .nim files exist from repository paths and manifests."""
+    detected: set[str] = set()
+    has_nim_files = False
+
+    package_jsons: list[str] = []
+    pubspecs: list[str] = []
+    req_files: list[str] = []
+    pyprojects: list[str] = []
+    compose_files: list[str] = []
+
+    for path in repo_files:
+        if _is_ignored_path(path):
+            continue
+        parts = path.split("/")
+        filename = parts[-1]
+        lower_name = filename.lower()
+        lower_path = path.lower()
+
+        if "supabase" in (seg.lower() for seg in parts[:-1]):
+            detected.add("Supabase")
+
+        if lower_name.endswith(CPP_EXTENSIONS):
+            detected.add("C++")
+        elif lower_name.endswith(".c"):
+            detected.add("C")
+        elif lower_name.endswith(".py"):
+            detected.add("Python")
+        elif lower_name.endswith(NIM_EXTENSIONS):
+            detected.add("Nim")
+            has_nim_files = True
+        elif lower_name.endswith(".go") or lower_name == "go.mod":
+            detected.add("Go")
+        elif lower_name.endswith(".rs") or lower_name == "cargo.toml":
+            detected.add("Rust")
+        elif lower_name.endswith(".sol"):
+            detected.add("Solidity")
+        elif filename == "CMakeLists.txt" or lower_name.endswith(".cmake"):
+            detected.add("CMake")
+        elif lower_name.endswith(TS_EXTENSIONS) or lower_name == "tsconfig.json":
+            detected.add("TypeScript")
+        elif lower_name.endswith(JS_EXTENSIONS):
+            detected.add("JavaScript")
+        elif lower_name.endswith(".dart"):
+            detected.add("Dart")
+        elif lower_name.endswith(".sql"):
+            detected.add("PostgreSQL")
+
+        if filename == "Dockerfile" or filename.startswith("Dockerfile."):
+            detected.add("Docker")
+        elif lower_name in DOCKER_COMPOSE_FILENAMES:
+            detected.add("Docker")
+            compose_files.append(path)
+
+        if lower_name in ("next.config.js", "next.config.mjs", "next.config.ts", "next.config.cjs"):
+            detected.add("Next.js")
+        if lower_name in ("firebase.json", ".firebaserc", "google-services.json", "googleservice-info.plist"):
+            detected.add("Firebase")
+
+        if lower_name == "package.json":
+            package_jsons.append(path)
+        elif lower_name == "pubspec.yaml":
+            pubspecs.append(path)
+        elif lower_name == "requirements.txt" or (
+            lower_name.startswith("requirements") and lower_name.endswith(".txt")
+        ):
+            req_files.append(path)
+        elif lower_name == "pyproject.toml":
+            pyprojects.append(path)
+
+        # Avoid unused variable lint warnings while keeping lowercase path available if needed
+        _ = lower_path
+
+    def _inspect_manifests(paths: list[str], parser: Callable[[str, set[str]], None]) -> None:
+        for manifest_path in sorted(paths, key=lambda p: (p.count("/"), len(p)))[:MAX_MANIFESTS_PER_TYPE]:
+            content = read_file_fn(manifest_path)
+            if content:
+                parser(content, detected)
+
+    _inspect_manifests(package_jsons, _parse_package_json)
+    _inspect_manifests(pubspecs, _parse_pubspec_yaml)
+    _inspect_manifests(req_files, _parse_python_requirements)
+    _inspect_manifests(pyprojects, _parse_pyproject_toml)
+    _inspect_manifests(compose_files, _parse_docker_compose)
+
+    return detected, has_nim_files
+
+
+def group_technologies(detected: set[str]) -> tuple[TechCategory, ...]:
+    """Arrange detected technologies into ordered, non-empty editorial categories."""
+    categories: list[TechCategory] = []
+    for cat_name, ordered_techs in CATEGORY_ORDER:
+        present = tuple(tech for tech in ordered_techs if tech in detected)
+        if present:
+            categories.append(TechCategory(name=cat_name, technologies=present))
+    return tuple(categories)
+
+
+def collect_statistics(username: str, token: str) -> CollectedStats:
+    """Scan all eligible GitHub repositories and aggregate language & technology stats."""
+    print(f"Fetching repositories for '{username}'...")
+    repositories = get_repositories(username, token)
+    print(f"Found {len(repositories)} eligible repositories (excluding profile repo, forks, and archives).")
+
+    language_bytes: dict[str, int] = {}
+    all_detected: set[str] = set()
+    nim_files_detected = False
+
+    for index, repo in enumerate(repositories, start=1):
+        owner = str(repo["owner"]["login"])
+        name = str(repo["name"])
+        default_branch = str(repo.get("default_branch") or "")
+        repo_size = int(repo.get("size") or 0)
+        print(f"[{index}/{len(repositories)}] Scanning {owner}/{name}...")
+
+        repo_langs = get_repository_languages(owner, name, token)
+        for lang, count in repo_langs.items():
+            language_bytes[lang] = language_bytes.get(lang, 0) + count
+
+        repo_files = get_repository_files(owner, name, default_branch, token, repo_size=repo_size)
+        repo_techs, repo_has_nim = detect_technologies(
+            repo_files,
+            lambda file_path, o=owner, n=name, b=default_branch: read_repository_file(
+                o, n, file_path, token, ref=b or None
+            ),
         )
-        return content.decode("utf-8", errors="replace")
+        all_detected.update(repo_techs)
+        nim_files_detected = nim_files_detected or repo_has_nim
 
-    except (urllib.error.HTTPError, urllib.error.URLError):
-        return ""
-
-
-# --------------------------------------------------
-# Technology detection
-# --------------------------------------------------
-
-def detect_technologies(repo, files):
-    found = set()
-
-    file_names = {
-        Path(path).name.lower()
-        for path in files
-    }
-
-    file_paths = {
-        path.lower()
-        for path in files
-    }
-
-    # File-based detection
-
-    if "pubspec.yaml" in file_names:
-        found.update({"Flutter", "Dart"})
-
-    if "package.json" in file_names:
-        found.add("JavaScript")
-
-        package = read_repository_file(repo, "package.json")
-
-        try:
-            data = json.loads(package)
-
-            dependencies = {}
-
-            for section in (
-                "dependencies",
-                "devDependencies",
-            ):
-                dependencies.update(data.get(section, {}))
-
-            if "typescript" in dependencies:
-                found.add("TypeScript")
-
-            if "react" in dependencies:
-                found.add("React")
-
-            if "next" in dependencies:
-                found.add("Next.js")
-
-            if "@supabase/supabase-js" in dependencies:
-                found.add("Supabase")
-
-            if "firebase" in dependencies:
-                found.add("Firebase")
-
-        except (json.JSONDecodeError, TypeError):
-            pass
-
-    if "dockerfile" in file_names or "docker-compose.yml" in file_names:
-        found.add("Docker")
-
-    if "cmakelists.txt" in file_names:
-        found.add("CMake")
-
-    if any(path.endswith(".sol") for path in file_paths):
-        found.add("Solidity")
-
-    if any(path.endswith((".cpp", ".cc", ".cxx", ".hpp", ".h")) for path in file_paths):
-        found.add("C++")
-
-    if any(path.endswith(".nim") for path in file_paths):
-        found.add("Nim")
-
-    if any(path.endswith(".py") for path in file_paths):
-        found.add("Python")
-
-    if any(path.endswith(".go") for path in file_paths):
-        found.add("Go")
-
-    if any(path.endswith(".rs") for path in file_paths):
-        found.add("Rust")
-
-    if any(path.endswith(".sql") for path in file_paths):
-        found.add("PostgreSQL")
-
-    # Flutter-related backend services
-
-    if any("supabase" in path for path in file_paths):
-        found.add("Supabase")
-
-    if any("firebase" in path for path in file_paths):
-        found.add("Firebase")
-
-    return found
-
-
-TECHNOLOGY_GROUPS = {
-    "Languages & systems": [
-        "C++", "C", "Python", "Nim", "Go", "Rust",
-        "Solidity", "CMake",
-    ],
-    "Web": [
-        "TypeScript", "JavaScript", "React", "Next.js",
-    ],
-    "Mobile": [
-        "Flutter", "Dart",
-    ],
-    "Backend & data": [
-        "Supabase", "Firebase", "PostgreSQL",
-    ],
-    "Infrastructure": [
-        "Docker",
-    ],
-}
-
-
-# --------------------------------------------------
-# Statistics
-# --------------------------------------------------
-
-def collect_statistics():
-    repositories = get_repositories()
-
-    language_bytes = Counter()
-    technology_repositories = Counter()
-
-    for repo in repositories:
-        name = repo["name"]
-
-        print(f"Scanning {name}...")
-
-        try:
-            languages = get_repository_languages(repo)
-
-            for language, size in languages.items():
-                if language in PROGRAMMING_LANGUAGES:
-                    language_bytes[language] += size
-
-            files = get_repository_files(repo)
-
-            technologies = detect_technologies(repo, files)
-
-            for technology in technologies:
-                technology_repositories[technology] += 1
-
-        except Exception as error:
-            print(f"Could not scan {name}: {error}")
-
-    return (
-        len(repositories),
-        language_bytes,
-        technology_repositories,
+    return CollectedStats(
+        repositories_scanned=len(repositories),
+        language_bytes=language_bytes,
+        categories=group_technologies(all_detected),
+        nim_files_detected=nim_files_detected,
     )
 
 
-def prepare_languages(language_bytes):
-    if not language_bytes:
-        return [], 0, 0
+def _round_percentages_tenths(byte_counts: list[int]) -> list[float]:
+    """Round percentages to 0.1% using largest-remainder so displayed values sum to 100.0%."""
+    total = sum(byte_counts)
+    if total <= 0 or not byte_counts:
+        return [0.0 for _ in byte_counts]
 
-    # Nim is retained whenever it has actual repository data.
-    ordered = sorted(
-        language_bytes.items(),
-        key=lambda item: item[1],
-        reverse=True,
-    )
+    exact_tenths = [(1000.0 * count / total) for count in byte_counts]
+    floored = [int(math.floor(val)) for val in exact_tenths]
+    remainder = 1000 - sum(floored)
 
-    selected = ordered[:MAX_LANGUAGES]
-
-    nim_value = language_bytes.get("Nim", 0)
-
-    if nim_value and not any(name == "Nim" for name, _ in selected):
-        selected[-1] = ("Nim", nim_value)
-
-    # Remove duplicates and restore descending order.
-    selected = list(dict(selected).items())
-    selected.sort(key=lambda item: item[1], reverse=True)
-
-    total = sum(language_bytes.values())
-    selected_total = sum(value for _, value in selected)
-    other = total - selected_total
-
-    return selected, other, total
-
-
-# --------------------------------------------------
-# SVG helpers
-# --------------------------------------------------
-
-def svg_text(x, y, value, size=14, color=INK,
-             family="Arial, sans-serif", weight="normal",
-             anchor="start", letter_spacing=None):
-
-    spacing = (
-        f' letter-spacing="{letter_spacing}"'
-        if letter_spacing is not None
-        else ""
-    )
-
-    return (
-        f'<text x="{x}" y="{y}" '
-        f'font-family="{family}" '
-        f'font-size="{size}" '
-        f'font-weight="{weight}" '
-        f'fill="{color}" '
-        f'text-anchor="{anchor}"'
-        f'{spacing}>'
-        f'{escape(str(value))}</text>'
-    )
-
-
-def svg_line(x1, y1, x2, y2, color=RULE, width=1):
-    return (
-        f'<line x1="{x1}" y1="{y1}" '
-        f'x2="{x2}" y2="{y2}" '
-        f'stroke="{color}" stroke-width="{width}"/>'
-    )
-
-
-def pie_slice(cx, cy, radius, start_angle, end_angle, color):
-    """Create a filled SVG pie slice."""
-
-    start_x = cx + radius * math.cos(start_angle)
-    start_y = cy + radius * math.sin(start_angle)
-
-    end_x = cx + radius * math.cos(end_angle)
-    end_y = cy + radius * math.sin(end_angle)
-
-    large_arc = 1 if end_angle - start_angle > math.pi else 0
-
-    return (
-        f'<path d="M {cx} {cy} '
-        f'L {start_x:.2f} {start_y:.2f} '
-        f'A {radius} {radius} 0 {large_arc} 1 '
-        f'{end_x:.2f} {end_y:.2f} Z" '
-        f'fill="{color}" stroke="{BG}" stroke-width="2"/>'
-    )
-
-
-def build_pie_chart(languages, other, total):
-    if total == 0:
-        return (
-            '<circle cx="250" cy="355" r="115" '
-            f'fill="{RULE}"/>'
+    if remainder > 0:
+        ranked_indices = sorted(
+            range(len(byte_counts)),
+            key=lambda idx: (exact_tenths[idx] - floored[idx], byte_counts[idx]),
+            reverse=True,
         )
+        for idx in ranked_indices[:remainder]:
+            floored[idx] += 1
 
-    pieces = []
-    angle = -math.pi / 2
+    return [tenths / 10.0 for tenths in floored]
 
-    values = list(languages)
 
-    if other > 0:
-        values.append(("Other", other))
+def prepare_languages(
+    language_bytes: dict[str, int],
+    max_displayed: int = MAX_DISPLAYED_LANGUAGES,
+) -> tuple[list[LanguageSlice], LanguageSlice | None]:
+    """Select programming languages, retain Nim if reported, and compute accurate percentages."""
+    filtered = [
+        (lang, count)
+        for lang, count in language_bytes.items()
+        if lang in PROGRAMMING_LANGUAGES and count > 0
+    ]
+    if not filtered:
+        return [], None
 
-    for language, value in values:
-        next_angle = angle + (value / total) * 2 * math.pi
+    filtered.sort(key=lambda item: (-item[1], item[0]))
 
-        color = (
-            LANGUAGE_COLORS.get(language, FAINT)
-            if language != "Other"
-            else "#BDB5A5"
-        )
+    if len(filtered) <= max_displayed:
+        displayed = filtered
+        other_bytes = 0
+    else:
+        displayed = list(filtered[:max_displayed])
+        remaining = list(filtered[max_displayed:])
 
-        pieces.append(
-            pie_slice(
-                250,
-                355,
-                115,
-                angle,
-                next_angle,
-                color,
+        # Never drop Nim into "Other" if GitHub reported Nim language bytes.
+        nim_idx = next((i for i, (lang, _) in enumerate(remaining) if lang == "Nim"), None)
+        if nim_idx is not None and max_displayed >= 1:
+            nim_entry = remaining.pop(nim_idx)
+            displaced = displayed.pop()
+            remaining.append(displaced)
+            displayed.append(nim_entry)
+            displayed.sort(key=lambda item: (-item[1], item[0]))
+
+        other_bytes = sum(count for _, count in remaining)
+
+    counts_for_rounding = [count for _, count in displayed]
+    if other_bytes > 0:
+        counts_for_rounding.append(other_bytes)
+
+    rounded_pcts = _round_percentages_tenths(counts_for_rounding)
+
+    slices: list[LanguageSlice] = []
+    for idx, (lang, count) in enumerate(displayed):
+        color = SLICE_PALETTE[idx % len(SLICE_PALETTE)]
+        slices.append(
+            LanguageSlice(
+                name=lang,
+                bytes_count=count,
+                percentage=rounded_pcts[idx],
+                color=color,
             )
         )
 
-        angle = next_angle
+    other_slice: LanguageSlice | None = None
+    if other_bytes > 0:
+        other_slice = LanguageSlice(
+            name="Other programming languages",
+            bytes_count=other_bytes,
+            percentage=rounded_pcts[-1],
+            color=COLOR_OTHER,
+        )
 
-    return "\n".join(pieces)
+    return slices, other_slice
 
 
-# --------------------------------------------------
-# SVG generation
-# --------------------------------------------------
-
-def generate_svg(
-    repository_count,
-    language_bytes,
-    technology_repositories,
-):
-    languages, other, total = prepare_languages(language_bytes)
-
-    width = 1000
-
-    technology_rows = []
-
-    for group, known_technologies in TECHNOLOGY_GROUPS.items():
-        present = [
-            technology
-            for technology in known_technologies
-            if technology_repositories.get(technology, 0) > 0
+def build_pie_chart(
+    slices: list[LanguageSlice],
+    cx: float,
+    cy: float,
+    radius: float,
+) -> list[str]:
+    """Build native SVG path elements for a solid-center pie chart."""
+    if not slices:
+        return [
+            f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" '
+            f'fill="none" stroke="{COLOR_RULE}" stroke-width="1.5" />'
         ]
 
-        if present:
-            technology_rows.append((group, present))
+    total_bytes = sum(s.bytes_count for s in slices)
+    if total_bytes <= 0:
+        return [
+            f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" '
+            f'fill="none" stroke="{COLOR_RULE}" stroke-width="1.5" />'
+        ]
 
-    technology_height = len(technology_rows) * 78
+    if len(slices) == 1:
+        only = slices[0]
+        return [
+            f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" '
+            f'fill="{only.color}" stroke="{COLOR_BG}" stroke-width="2" />'
+        ]
 
-    height = 760 + technology_height
+    elements: list[str] = []
+    current_deg = -90.0
 
-    svg = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" '
-        f'viewBox="0 0 {width} {height}" '
-        f'width="{width}" height="{height}">',
+    for idx, sl in enumerate(slices):
+        fraction = sl.bytes_count / total_bytes
+        sweep_deg = 270.0 if False else (fraction * 360.0)
+        if idx == len(slices) - 1:
+            end_deg = 270.0
+            sweep_deg = end_deg - current_deg
+        else:
+            end_deg = current_deg + sweep_deg
 
-        f'<rect width="{width}" height="{height}" fill="{BG}"/>',
-
-        # Header
-        svg_text(
-            55, 48,
-            "FIELD NOTES  /  ENGINEERING",
-            12, MUTED,
-            family="'Courier New', monospace",
-            weight="bold",
-            letter_spacing="1.5",
-        ),
-
-        svg_text(
-            945, 48,
-            datetime.now(timezone.utc).strftime("%Y"),
-            12, MUTED,
-            family="'Courier New', monospace",
-            anchor="end",
-        ),
-
-        svg_text(
-            55, 112,
-            "Technologies",
-            43, INK,
-            family="Georgia, serif",
-        ),
-
-        svg_text(
-            57, 145,
-            "A snapshot of the tools behind my projects.",
-            15, MUTED,
-        ),
-
-        svg_line(55, 177, 945, 177),
-
-        # Language section
-        svg_text(
-            55, 220,
-            "01 / Languages",
-            25, INK,
-            family="Georgia, serif",
-        ),
-
-        svg_text(
-            55, 250,
-            "DISTRIBUTION BY REPOSITORY LANGUAGE BYTES",
-            11, MUTED,
-            family="'Courier New', monospace",
-            letter_spacing="0.7",
-        ),
-
-        # Pie chart
-        build_pie_chart(languages, other, total),
-
-        # Language legend
-        svg_text(
-            490, 285,
-            "LANGUAGE",
-            11, MUTED,
-            family="'Courier New', monospace",
-            weight="bold",
-        ),
-
-        svg_text(
-            900, 285,
-            "SHARE",
-            11, MUTED,
-            family="'Courier New', monospace",
-            weight="bold",
-            anchor="end",
-        ),
-    ]
-
-    legend_y = 325
-
-    if languages:
-        for language, value in languages:
-            percentage = value / total * 100
-
-            color = LANGUAGE_COLORS.get(language, FAINT)
-
-            svg.append(
-                f'<rect x="490" y="{legend_y - 12}" '
-                f'width="12" height="12" fill="{color}"/>'
+        if sweep_deg >= 359.999:
+            elements.append(
+                f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" '
+                f'fill="{sl.color}" stroke="{COLOR_BG}" stroke-width="2" />'
             )
+            current_deg = end_deg
+            continue
 
-            svg.append(
-                svg_text(
-                    515, legend_y,
-                    language,
-                    16, INK,
+        start_rad = math.radians(current_deg)
+        end_rad = math.radians(end_deg)
+        x1 = cx + radius * math.cos(start_rad)
+        y1 = cy + radius * math.sin(start_rad)
+        x2 = cx + radius * math.cos(end_rad)
+        y2 = cy + radius * math.sin(end_rad)
+        large_arc = 1 if sweep_deg > 180.0 else 0
+
+        path_d = (
+            f"M {cx:.2f} {cy:.2f} "
+            f"L {x1:.2f} {y1:.2f} "
+            f"A {radius:.2f} {radius:.2f} 0 {large_arc} 1 {x2:.2f} {y2:.2f} Z"
+        )
+        elements.append(
+            f'  <path d="{path_d}" fill="{sl.color}" '
+            f'stroke="{COLOR_BG}" stroke-width="2" stroke-linejoin="round" />'
+        )
+        current_deg = end_deg
+
+    return elements
+
+
+def _wrap_comma_items(items: tuple[str, ...], max_chars: int = 66) -> list[str]:
+    """Wrap comma-separated technology names cleanly across lines without splitting a name."""
+    if not items:
+        return []
+    lines: list[str] = []
+    current = ""
+    for idx, item in enumerate(items):
+        suffix = "," if idx < len(items) - 1 else ""
+        token = f"{item}{suffix}"
+        candidate = token if not current else f"{current} {token}"
+        if current and len(candidate) > max_chars:
+            lines.append(current)
+            current = token
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return lines
+
+
+def generate_svg(stats: CollectedStats, year: int | None = None) -> str:
+    """Render the complete retro editorial SVG report with dynamic height."""
+    report_year = year if year is not None else datetime.now(timezone.utc).year
+    displayed_slices, other_slice = prepare_languages(stats.language_bytes)
+    pie_slices = list(displayed_slices)
+    if other_slice is not None:
+        pie_slices.append(other_slice)
+
+    nim_in_api = "Nim" in stats.language_bytes and stats.language_bytes["Nim"] > 0
+    show_nim_note = stats.nim_files_detected and not nim_in_api
+
+    body: list[str] = []
+
+    # Header
+    header_meta_y = 56
+    body.append(
+        f'  <text x="{MARGIN_X}" y="{header_meta_y}" font-family="{FONT_MONO}" '
+        f'font-size="11" letter-spacing="1.8" fill="{COLOR_TEXT_SECONDARY}">FIELD NOTES / ENGINEERING</text>'
+    )
+    body.append(
+        f'  <text x="{RIGHT_X}" y="{header_meta_y}" text-anchor="end" font-family="{FONT_MONO}" '
+        f'font-size="11" letter-spacing="1.8" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(report_year)}</text>'
+    )
+    title_y = header_meta_y + 42
+    body.append(
+        f'  <text x="{MARGIN_X}" y="{title_y}" font-family="{FONT_SERIF}" '
+        f'font-size="36" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">Technologies</text>'
+    )
+    subtitle_y = title_y + 28
+    body.append(
+        f'  <text x="{MARGIN_X}" y="{subtitle_y}" font-family="{FONT_SANS}" '
+        f'font-size="15" fill="{COLOR_TEXT_SECONDARY}">A snapshot of the tools behind my projects.</text>'
+    )
+    header_rule_y = subtitle_y + 24
+    body.append(
+        f'  <line x1="{MARGIN_X}" y1="{header_rule_y}" x2="{RIGHT_X}" y2="{header_rule_y}" '
+        f'stroke="{COLOR_RULE}" stroke-width="1" />'
+    )
+
+    # Section 01: Languages
+    cursor_y = header_rule_y + 38
+    body.append(
+        f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_SERIF}" '
+        f'font-size="21" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">01 / Languages</text>'
+    )
+    cursor_y += 20
+    body.append(
+        f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_MONO}" '
+        f'font-size="11" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">'
+        f'PROGRAMMING LANGUAGE SHARE BY REPOSITORY BYTES</text>'
+    )
+
+    block_top = cursor_y + 28
+    pie_height = int(2 * PIE_RADIUS)
+    legend_height = len(displayed_slices) * LEGEND_ROW_HEIGHT if displayed_slices else LEGEND_ROW_HEIGHT
+    main_block_height = max(pie_height, legend_height)
+    pie_cy = block_top + main_block_height / 2.0
+
+    body.extend(build_pie_chart(pie_slices, PIE_CX, pie_cy, PIE_RADIUS))
+
+    if displayed_slices:
+        legend_start_y = block_top + (main_block_height - legend_height) / 2.0
+        for idx, sl in enumerate(displayed_slices):
+            row_top = legend_start_y + idx * LEGEND_ROW_HEIGHT
+            text_y = row_top + 22
+            swatch_y = text_y - 10
+            pct_text = f"{sl.percentage:.1f}%"
+
+            body.append(
+                f'  <rect x="{LEGEND_X}" y="{swatch_y:.1f}" width="11" height="11" fill="{sl.color}" />'
+            )
+            body.append(
+                f'  <text x="{LEGEND_X + 22}" y="{text_y:.1f}" font-family="{FONT_SANS}" '
+                f'font-size="15" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(sl.name)}</text>'
+            )
+            body.append(
+                f'  <text x="{RIGHT_X}" y="{text_y:.1f}" text-anchor="end" font-family="{FONT_MONO}" '
+                f'font-size="14" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(pct_text)}</text>'
+            )
+            if idx < len(displayed_slices) - 1:
+                rule_y = row_top + LEGEND_ROW_HEIGHT - 1
+                body.append(
+                    f'  <line x1="{LEGEND_X}" y1="{rule_y:.1f}" x2="{RIGHT_X}" y2="{rule_y:.1f}" '
+                    f'stroke="{COLOR_RULE_SUBTLE}" stroke-width="1" />'
                 )
-            )
-
-            svg.append(
-                svg_text(
-                    900, legend_y,
-                    f"{percentage:.1f}%",
-                    15, MUTED,
-                    family="'Courier New', monospace",
-                    anchor="end",
-                )
-            )
-
-            legend_y += 36
-
     else:
-        svg.append(
-            svg_text(
-                490, 340,
-                "No programming language data available.",
-                14, MUTED,
-            )
+        empty_y = block_top + main_block_height / 2.0 + 4
+        body.append(
+            f'  <text x="{LEGEND_X}" y="{empty_y:.1f}" font-family="{FONT_SANS}" '
+            f'font-size="15" fill="{COLOR_TEXT_SECONDARY}">'
+            f'No programming language byte statistics available.</text>'
         )
 
-    # Other appears below the complete chart and legend.
-    other_y = max(legend_y + 5, 510)
+    cursor_y = block_top + main_block_height
 
-    svg.append(svg_line(55, other_y, 945, other_y))
-
-    if other > 0 and total > 0:
-        other_percentage = other / total * 100
-
-        svg.append(
-            f'<rect x="55" y="{other_y + 22}" '
-            f'width="12" height="12" fill="#BDB5A5"/>'
+    # Separate row for Other programming languages (below pie chart & legend)
+    if other_slice is not None:
+        cursor_y += 22
+        body.append(
+            f'  <line x1="{MARGIN_X}" y1="{cursor_y}" x2="{RIGHT_X}" y2="{cursor_y}" '
+            f'stroke="{COLOR_RULE_SUBTLE}" stroke-width="1" />'
         )
-
-        svg.append(
-            svg_text(
-                80, other_y + 34,
-                "OTHER / REMAINING PROGRAMMING LANGUAGES",
-                12, MUTED,
-                family="'Courier New', monospace",
-            )
+        other_text_y = cursor_y + 26
+        other_swatch_y = other_text_y - 10
+        other_pct = f"{other_slice.percentage:.1f}%"
+        body.append(
+            f'  <rect x="{MARGIN_X}" y="{other_swatch_y}" width="11" height="11" fill="{other_slice.color}" />'
         )
-
-        svg.append(
-            svg_text(
-                945, other_y + 34,
-                f"{other_percentage:.1f}%",
-                13, MUTED,
-                family="'Courier New', monospace",
-                anchor="end",
-            )
+        body.append(
+            f'  <text x="{MARGIN_X + 22}" y="{other_text_y}" font-family="{FONT_SANS}" '
+            f'font-size="15" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(other_slice.name)}</text>'
         )
-
-    # Technology section
-    technology_top = other_y + 95
-
-    svg.append(svg_line(55, technology_top, 945, technology_top))
-
-    svg.append(
-        svg_text(
-            55, technology_top + 43,
-            "02 / Tools & frameworks",
-            25, INK,
-            family="Georgia, serif",
+        body.append(
+            f'  <text x="{RIGHT_X}" y="{other_text_y}" text-anchor="end" font-family="{FONT_MONO}" '
+            f'font-size="14" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(other_pct)}</text>'
         )
+        cursor_y += 40
+
+    # Transparent notice if .nim files exist without GitHub language byte counts
+    if show_nim_note:
+        cursor_y += 14
+        body.append(
+            f'  <text x="{MARGIN_X}" y="{cursor_y + 12}" font-family="{FONT_MONO}" '
+            f'font-size="11" fill="{COLOR_TEXT_SECONDARY}">'
+            f'NOTE: .nim source files detected; Nim omitted from GitHub language byte statistics.</text>'
+        )
+        cursor_y += 22
+
+    # Section 02: Tools & frameworks
+    cursor_y += 32
+    body.append(
+        f'  <line x1="{MARGIN_X}" y1="{cursor_y}" x2="{RIGHT_X}" y2="{cursor_y}" '
+        f'stroke="{COLOR_RULE}" stroke-width="1" />'
     )
-
-    svg.append(
-        svg_text(
-            55, technology_top + 70,
-            "DETECTED ACROSS PROJECT REPOSITORIES",
-            11, MUTED,
-            family="'Courier New', monospace",
-            letter_spacing="0.7",
-        )
+    cursor_y += 38
+    body.append(
+        f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_SERIF}" '
+        f'font-size="21" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">02 / Tools &amp; frameworks</text>'
     )
+    cursor_y += 20
+    body.append(
+        f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_MONO}" '
+        f'font-size="11" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">'
+        f'DETECTED ACROSS PROJECT REPOSITORIES</text>'
+    )
+    cursor_y += 26
 
-    group_y = technology_top + 120
+    tech_col_x = 324
+    if stats.categories:
+        for idx, category in enumerate(stats.categories):
+            wrapped_lines = _wrap_comma_items(category.technologies, max_chars=66)
+            row_top = cursor_y
+            first_baseline = row_top + 22
 
-    for group, technologies in technology_rows:
-        svg.append(
-            svg_text(
-                55, group_y,
-                group.upper(),
-                11, ACCENT,
-                family="'Courier New', monospace",
-                weight="bold",
-                letter_spacing="0.7",
+            body.append(
+                f'  <text x="{MARGIN_X}" y="{first_baseline}" font-family="{FONT_MONO}" '
+                f'font-size="11.5" letter-spacing="1.1" fill="{COLOR_TEXT_SECONDARY}">'
+                f'{escape_svg_text(category.name.upper())}</text>'
             )
-        )
+            for line_idx, line_text in enumerate(wrapped_lines):
+                line_y = first_baseline + (line_idx * 22)
+                body.append(
+                    f'  <text x="{tech_col_x}" y="{line_y}" font-family="{FONT_SANS}" '
+                    f'font-size="15" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(line_text)}</text>'
+                )
 
-        svg.append(
-            svg_text(
-                300, group_y,
-                "  ·  ".join(technologies),
-                16, INK,
-            )
+            row_height = 22 + (len(wrapped_lines) - 1) * 22 + 16
+            cursor_y = row_top + row_height
+            if idx < len(stats.categories) - 1:
+                body.append(
+                    f'  <line x1="{MARGIN_X}" y1="{cursor_y}" x2="{RIGHT_X}" y2="{cursor_y}" '
+                    f'stroke="{COLOR_RULE_SUBTLE}" stroke-width="1" />'
+                )
+    else:
+        body.append(
+            f'  <text x="{MARGIN_X}" y="{cursor_y + 22}" font-family="{FONT_SANS}" '
+            f'font-size="15" fill="{COLOR_TEXT_SECONDARY}">'
+            f'No supported tools or frameworks detected across scanned repositories.</text>'
         )
-
-        group_y += 60
-        svg.append(svg_line(55, group_y - 25, 945, group_y - 25))
+        cursor_y += 40
 
     # Footer
-    footer_y = group_y + 25
-
-    svg.append(
-        svg_text(
-            55, footer_y,
-            f"{repository_count} REPOSITORIES SCANNED",
-            11, MUTED,
-            family="'Courier New', monospace",
-        )
+    cursor_y += 24
+    body.append(
+        f'  <line x1="{MARGIN_X}" y1="{cursor_y}" x2="{RIGHT_X}" y2="{cursor_y}" '
+        f'stroke="{COLOR_RULE}" stroke-width="1" />'
+    )
+    footer_y = cursor_y + 28
+    repo_label = f"{stats.repositories_scanned} REPOSITORIES SCANNED"
+    body.append(
+        f'  <text x="{MARGIN_X}" y="{footer_y}" font-family="{FONT_MONO}" '
+        f'font-size="11" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">'
+        f'{escape_svg_text(repo_label)}</text>'
+    )
+    body.append(
+        f'  <text x="{RIGHT_X}" y="{footer_y}" text-anchor="end" font-family="{FONT_MONO}" '
+        f'font-size="11" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">AUTOMATICALLY UPDATED</text>'
     )
 
-    svg.append(
-        svg_text(
-            945, footer_y,
-            "AUTOMATICALLY UPDATED",
-            11, MUTED,
-            family="'Courier New', monospace",
-            anchor="end",
-        )
+    total_height = footer_y + 40
+
+    svg_lines = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{SVG_WIDTH}" height="{total_height}" '
+        f'viewBox="0 0 {SVG_WIDTH} {total_height}" role="img" aria-labelledby="svg-title svg-desc">',
+        "  <title id=\"svg-title\">Technologies Report</title>",
+        "  <desc id=\"svg-desc\">Editorial summary of programming language distribution and detected tools.</desc>",
+        f'  <rect x="0" y="0" width="{SVG_WIDTH}" height="{total_height}" fill="{COLOR_BG}" />',
+        *body,
+        "</svg>",
+    ]
+    return "\n".join(svg_lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Generate retro technology statistics SVG.")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=DEFAULT_OUTPUT_PATH,
+        help="Destination path for the generated SVG (default: assets/tech-stack.svg).",
     )
-
-    svg.append("</svg>")
-
-    return "\n".join(svg)
-
-
-# --------------------------------------------------
-# Main
-# --------------------------------------------------
-
-def main():
-    print("Collecting GitHub repository statistics...")
-
-    (
-        repository_count,
-        language_bytes,
-        technology_repositories,
-    ) = collect_statistics()
-
-    print(f"Repositories scanned: {repository_count}")
-    print(f"Programming languages found: {len(language_bytes)}")
-
-    svg = generate_svg(
-        repository_count,
-        language_bytes,
-        technology_repositories,
+    parser.add_argument(
+        "--username",
+        default=os.environ.get("GITHUB_USERNAME", "").strip(),
+        help="GitHub username (defaults to GITHUB_USERNAME env var).",
     )
+    args = parser.parse_args(argv)
 
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(svg, encoding="utf-8")
+    token = os.environ.get("REPOSITORIES_TOKEN", "").strip()
+    if not token:
+        print("Error: REPOSITORIES_TOKEN environment variable is required.", file=sys.stderr)
+        return 1
+    if not args.username:
+        print("Error: GITHUB_USERNAME environment variable (or --username) is required.", file=sys.stderr)
+        return 1
 
-    print(f"Generated {OUTPUT}")
+    try:
+        stats = collect_statistics(args.username, token)
+        svg_output = generate_svg(stats)
+    except Exception as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(svg_output, encoding="utf-8")
+    print(f"Successfully wrote {args.output} ({stats.repositories_scanned} repositories scanned).")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
