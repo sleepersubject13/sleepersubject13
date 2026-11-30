@@ -17,7 +17,7 @@ from pathlib import Path
 # ---------------------------------------------------------
 
 USERNAME = os.environ["GITHUB_USERNAME"]
-TOKEN = os.environ["GITHUB_TOKEN"]
+TOKEN = os.environ["REPOSITORIES_TOKEN"]
 
 PROFILE_REPO = USERNAME.lower()
 
@@ -59,22 +59,31 @@ LANGUAGE_PALETTE = [
 # ---------------------------------------------------------
 
 def get_json(url):
-    request = urllib.request.Request(url, headers=HEADERS)
+    request = urllib.request.Request(
+        url,
+        headers=HEADERS,
+    )
 
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.loads(response.read())
 
 
 def get_text(url):
+    headers = {
+        **HEADERS,
+        "Accept": "application/vnd.github.raw+json",
+    }
+
     request = urllib.request.Request(
         url,
-        headers={
-            "User-Agent": "engineering-footprint-generator"
-        },
+        headers=headers,
     )
 
     with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read().decode("utf-8", errors="replace")
+        return response.read().decode(
+            "utf-8",
+            errors="replace",
+        )
 
 
 def get_repositories():
@@ -82,10 +91,14 @@ def get_repositories():
     page = 1
 
     while True:
-        url = (
-            f"{API}/users/{USERNAME}/repos"
-            f"?type=owner&per_page=100&page={page}"
-        )
+        params = urllib.parse.urlencode({
+            "visibility": "all",
+            "affiliation": "owner",
+            "per_page": 100,
+            "page": page,
+        })
+
+        url = f"{API}/user/repos?{params}"
 
         batch = get_json(url)
 
@@ -108,13 +121,15 @@ def get_repositories():
 
 
 def get_repository_files(repo):
+    owner = repo["owner"]["login"]
+
     branch = urllib.parse.quote(
         repo["default_branch"],
-        safe=""
+        safe="",
     )
 
     url = (
-        f'{API}/repos/{USERNAME}/{repo["name"]}'
+        f'{API}/repos/{owner}/{repo["name"]}'
         f'/git/trees/{branch}?recursive=1'
     )
 
@@ -133,28 +148,42 @@ def get_repository_files(repo):
             if item["type"] == "blob"
         }
 
-    except (urllib.error.HTTPError, urllib.error.URLError) as error:
+    except (
+        urllib.error.HTTPError,
+        urllib.error.URLError,
+    ) as error:
         print(f'Could not inspect {repo["name"]}: {error}')
         return set()
 
 
 def read_manifest(repo, path):
-    branch = urllib.parse.quote(
-        repo["default_branch"],
-        safe=""
+    owner = repo["owner"]["login"]
+
+    encoded_path = urllib.parse.quote(
+        path,
+        safe="/",
     )
 
-    encoded_path = urllib.parse.quote(path, safe="/")
+    params = urllib.parse.urlencode({
+        "ref": repo["default_branch"],
+    })
 
     url = (
-        f'https://raw.githubusercontent.com/{USERNAME}/'
-        f'{repo["name"]}/{branch}/{encoded_path}'
+        f'{API}/repos/{owner}/{repo["name"]}'
+        f'/contents/{encoded_path}?{params}'
     )
 
     try:
         return get_text(url)
 
-    except (urllib.error.HTTPError, urllib.error.URLError):
+    except (
+        urllib.error.HTTPError,
+        urllib.error.URLError,
+    ) as error:
+        print(
+            f'Could not read {path} in '
+            f'{repo["name"]}: {error}'
+        )
         return ""
 
 
@@ -170,9 +199,6 @@ def detect_technologies(repo, files):
         for path in files
     }
 
-    # Collect relevant project manifests.
-    manifests = {}
-
     relevant_names = {
         "package.json",
         "pubspec.yaml",
@@ -187,16 +213,21 @@ def detect_technologies(repo, files):
         "docker-compose.yaml",
     }
 
+    manifests = {}
+
     for path in files:
         name = path.rsplit("/", 1)[-1]
 
-        if name in relevant_names or path.endswith(
-            "supabase/config.toml"
+        if (
+            name in relevant_names
+            or path.endswith("supabase/config.toml")
         ):
             manifests[path] = read_manifest(repo, path)
 
-    # Parse package.json dependencies instead of relying
-    # on arbitrary text appearing elsewhere in the file.
+    # -----------------------------------------------------
+    # JavaScript / TypeScript ecosystem
+    # -----------------------------------------------------
+
     package_dependencies = set()
 
     for path, content in manifests.items():
@@ -214,7 +245,10 @@ def detect_technologies(repo, files):
                         package.get(section, {}).keys()
                     )
 
-            except (json.JSONDecodeError, AttributeError):
+            except (
+                json.JSONDecodeError,
+                AttributeError,
+            ):
                 print(f"Could not parse {path}")
 
     if "next" in package_dependencies:
@@ -223,7 +257,13 @@ def detect_technologies(repo, files):
     if "react" in package_dependencies:
         technologies.add("React")
 
-    if "typescript" in package_dependencies:
+    if (
+        "typescript" in package_dependencies
+        or any(
+            path.endswith((".ts", ".tsx"))
+            for path in files
+        )
+    ):
         technologies.add("TypeScript")
 
     if "@supabase/supabase-js" in package_dependencies:
@@ -236,9 +276,13 @@ def detect_technologies(repo, files):
     ):
         technologies.add("Firebase")
 
-    # Inspect Dart / Flutter manifests.
+    # -----------------------------------------------------
+    # Dart / Flutter ecosystem
+    # -----------------------------------------------------
+
     for path, content in manifests.items():
         if path.endswith("pubspec.yaml"):
+
             if re.search(
                 r"^\s*flutter\s*:\s*\n\s+sdk\s*:\s*flutter",
                 content,
@@ -254,22 +298,28 @@ def detect_technologies(repo, files):
                 technologies.add("Supabase")
 
             if re.search(
-                r"^\s*(firebase_core|firebase_auth|cloud_firestore|"
-                r"firebase_messaging)\s*:",
+                r"^\s*(firebase_core|firebase_auth|"
+                r"cloud_firestore|firebase_messaging)\s*:",
                 content,
                 re.MULTILINE,
             ):
                 technologies.add("Firebase")
 
-            if "pubspec.yaml" in file_names:
-                technologies.add("Dart")
+    if any(path.endswith(".dart") for path in files):
+        technologies.add("Dart")
 
-    # C and C++ ecosystem.
+    # -----------------------------------------------------
+    # C / C++ ecosystem
+    # -----------------------------------------------------
+
     if "CMakeLists.txt" in file_names:
         technologies.add("CMake")
 
     if any(
-        path.endswith((".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx"))
+        path.endswith((
+            ".cpp", ".cc", ".cxx",
+            ".hpp", ".hh", ".hxx",
+        ))
         for path in files
     ):
         technologies.add("C++")
@@ -292,7 +342,10 @@ def detect_technologies(repo, files):
     if "sfml" in cmake_content:
         technologies.add("SFML")
 
-    # Other languages.
+    # -----------------------------------------------------
+    # Other programming languages
+    # -----------------------------------------------------
+
     if any(path.endswith(".sol") for path in files):
         technologies.add("Solidity")
 
@@ -308,15 +361,22 @@ def detect_technologies(repo, files):
     if (
         "pyproject.toml" in file_names
         or "requirements.txt" in file_names
+        or any(path.endswith(".py") for path in files)
     ):
         technologies.add("Python")
 
-    # Infrastructure.
-    if "Dockerfile" in file_names or any(
-        name in file_names
-        for name in (
-            "docker-compose.yml",
-            "docker-compose.yaml",
+    # -----------------------------------------------------
+    # Infrastructure
+    # -----------------------------------------------------
+
+    if (
+        "Dockerfile" in file_names
+        or any(
+            name in file_names
+            for name in (
+                "docker-compose.yml",
+                "docker-compose.yaml",
+            )
         )
     ):
         technologies.add("Docker")
@@ -342,23 +402,29 @@ def collect_statistics():
 
     scanned = 0
 
-    print(f"Found {len(repositories)} eligible repositories.")
+    print(
+        f"Found {len(repositories)} eligible repositories."
+    )
 
     for repo in repositories:
         name = repo["name"]
+        owner = repo["owner"]["login"]
 
         print(f"Scanning {name}...")
 
         try:
             languages = get_json(
-                f'{API}/repos/{USERNAME}/{name}/languages'
+                f'{API}/repos/{owner}/{name}/languages'
             )
 
             language_totals.update(languages)
 
             files = get_repository_files(repo)
 
-            technologies = detect_technologies(repo, files)
+            technologies = detect_technologies(
+                repo,
+                files,
+            )
 
             technology_counts.update(technologies)
 
@@ -416,6 +482,46 @@ def rect(x, y, width, height, color):
     )
 
 
+def donut_segment(
+    cx,
+    cy,
+    outer_radius,
+    inner_radius,
+    start_angle,
+    end_angle,
+    color,
+):
+    import math
+
+    start = math.radians(start_angle)
+    end = math.radians(end_angle)
+
+    x1 = cx + outer_radius * math.cos(start)
+    y1 = cy + outer_radius * math.sin(start)
+
+    x2 = cx + outer_radius * math.cos(end)
+    y2 = cy + outer_radius * math.sin(end)
+
+    x3 = cx + inner_radius * math.cos(end)
+    y3 = cy + inner_radius * math.sin(end)
+
+    x4 = cx + inner_radius * math.cos(start)
+    y4 = cy + inner_radius * math.sin(start)
+
+    large_arc = 1 if end_angle - start_angle > 180 else 0
+
+    return (
+        f'<path d="'
+        f'M {x1:.3f} {y1:.3f} '
+        f'A {outer_radius} {outer_radius} 0 '
+        f'{large_arc} 1 {x2:.3f} {y2:.3f} '
+        f'L {x3:.3f} {y3:.3f} '
+        f'A {inner_radius} {inner_radius} 0 '
+        f'{large_arc} 0 {x4:.3f} {y4:.3f} '
+        f'Z" fill="{color}"/>'
+    )
+
+
 # ---------------------------------------------------------
 # REPORT DESIGN
 # ---------------------------------------------------------
@@ -423,9 +529,10 @@ def rect(x, y, width, height, color):
 def generate_svg(languages, technologies, scanned):
     width = 1000
 
-    language_items = languages.most_common(LANGUAGE_LIMIT)
+    language_items = languages.most_common(
+        LANGUAGE_LIMIT
+    )
 
-    # Keep the top technologies, then group them.
     technology_items = technologies.most_common(
         TECHNOLOGY_LIMIT
     )
@@ -458,7 +565,6 @@ def generate_svg(languages, technologies, scanned):
     ]
 
     grouped = []
-
     assigned = set()
 
     for category_name, members in categories:
@@ -468,7 +574,9 @@ def generate_svg(languages, technologies, scanned):
             if name in members
         ]
 
-        assigned.update(name for name, _ in matches)
+        assigned.update(
+            name for name, _ in matches
+        )
 
         if matches:
             grouped.append((category_name, matches))
@@ -480,12 +588,18 @@ def generate_svg(languages, technologies, scanned):
     ]
 
     if remaining:
-        grouped.append(("04 / OTHER TOOLS", remaining))
+        grouped.append(
+            ("04 / OTHER TOOLS", remaining)
+        )
 
-    # Arrange groups in up to three columns.
-    column_count = min(max(len(grouped), 1), 3)
+    column_count = min(
+        max(len(grouped), 1),
+        3,
+    )
 
-    columns = [[] for _ in range(column_count)]
+    columns = [
+        [] for _ in range(column_count)
+    ]
 
     for index, group in enumerate(grouped):
         columns[index % column_count].append(group)
@@ -499,7 +613,9 @@ def generate_svg(languages, technologies, scanned):
         height_used = 0
 
         for _, members in column:
-            height_used += 44 + len(members) * 32 + 22
+            height_used += (
+                44 + len(members) * 32 + 22
+            )
 
         column_heights.append(height_used)
 
@@ -508,13 +624,23 @@ def generate_svg(languages, technologies, scanned):
         default=0,
     )
 
-    language_rows = (len(language_items) + 3) // 4
+    language_rows = (
+        len(language_items) + 1
+    ) // 2
+
+    language_section_bottom = max(
+        520,
+        375 + language_rows * 35 + 20,
+    )
+
+    technology_start = language_section_bottom
 
     height = max(
         760,
-        700
-        + language_rows * 40
-        + technology_section_height,
+        technology_start
+        + 130
+        + technology_section_height
+        + 70,
     )
 
     parts = [
@@ -523,10 +649,16 @@ def generate_svg(languages, technologies, scanned):
             f'width="{width}" height="{height}" '
             f'viewBox="0 0 {width} {height}">'
         ),
-        f'<rect width="{width}" height="{height}" fill="{BACKGROUND}"/>',
+        (
+            f'<rect width="{width}" '
+            f'height="{height}" fill="{BACKGROUND}"/>'
+        ),
     ]
 
-    # Header.
+    # -----------------------------------------------------
+    # HEADER
+    # -----------------------------------------------------
+
     parts += [
         text(
             54, 44,
@@ -539,26 +671,43 @@ def generate_svg(languages, technologies, scanned):
             10, MUTED, anchor="end", spacing=1,
         ),
         rule(54, 66, 946, 66),
-        text(54, 145, "A record of", 49, PAPER, "serif"),
-        text(54, 199, "things built.", 49, PAPER, "serif"),
+        text(
+            54, 145,
+            "A record of",
+            49, PAPER, "serif",
+        ),
+        text(
+            54, 199,
+            "things built.",
+            49, PAPER, "serif",
+        ),
         text(
             56, 235,
-            "LANGUAGES, SYSTEMS & TOOLS ACROSS MY PUBLIC WORK",
+            "LANGUAGES, SYSTEMS & TOOLS ACROSS MY REPOSITORIES",
             10, MUTED, spacing=1.2,
         ),
-        text(946, 144, "01", 54, ACCENT, "serif", anchor="end"),
         text(
-            946, 169, "FIELD REPORT",
+            946, 144,
+            "01", 54, ACCENT, "serif",
+            anchor="end",
+        ),
+        text(
+            946, 169,
+            "FIELD REPORT",
             10, MUTED, anchor="end", spacing=1,
         ),
         text(
-            946, 188, "AUTOMATED INDEX",
+            946, 188,
+            "AUTOMATED INDEX",
             9, FAINT, anchor="end", spacing=1,
         ),
         rule(54, 265, 946, 265),
     ]
 
-    # Language section.
+    # -----------------------------------------------------
+    # LANGUAGE COMPOSITION
+    # -----------------------------------------------------
+
     parts += [
         text(
             54, 300,
@@ -587,14 +736,25 @@ def generate_svg(languages, technologies, scanned):
         other_bytes = total_bytes - displayed_bytes
 
         if other_bytes > 0:
-            display_items.append(("Other", other_bytes))
+            display_items.append(
+                ("Other", other_bytes)
+            )
 
-        x = 54
-        bar_y = 355
-        bar_width = 892
+        # Draw the doughnut chart.
+        cx = 165
+        cy = 422
 
-        for index, (name, amount) in enumerate(display_items):
-            segment = bar_width * amount / total_bytes
+        outer_radius = 83
+        inner_radius = 52
+
+        angle = -90
+
+        for index, (name, amount) in enumerate(
+            display_items
+        ):
+            sweep = (
+                amount / total_bytes
+            ) * 360
 
             color = (
                 FAINT
@@ -604,37 +764,97 @@ def generate_svg(languages, technologies, scanned):
                 ]
             )
 
+            # Slightly shorten a full-circle segment
+            # so the SVG arc remains valid.
+            end_angle = angle + sweep
+
+            if sweep >= 360:
+                end_angle = angle + 359.999
+
             parts.append(
-                rect(
-                    round(x, 2),
-                    bar_y,
-                    round(segment, 2),
-                    13,
+                donut_segment(
+                    cx,
+                    cy,
+                    outer_radius,
+                    inner_radius,
+                    angle,
+                    end_angle,
                     color,
                 )
             )
 
-            x += segment
+            angle += sweep
 
-        # Language labels in a four-column grid.
-        for index, (name, amount) in enumerate(language_items):
-            column = index % 4
-            row = index // 4
+        parts += [
+            text(
+                cx, cy - 4,
+                f"{total_languages:02d}",
+                27, PAPER, "serif",
+                anchor="middle",
+            ),
+            text(
+                cx, cy + 17,
+                "LANGUAGES",
+                8, MUTED,
+                anchor="middle",
+                spacing=1,
+            ),
+        ]
 
-            x = 54 + column * 223
-            y = 397 + row * 43
+        # Two-column language legend.
+        for index, (name, amount) in enumerate(
+            language_items
+        ):
+            column = index // 4
+            row = index % 4
 
-            percentage = amount / total_bytes * 100
+            x = 340 + column * 285
+            y = 378 + row * 39
+
+            percentage = (
+                amount / total_bytes * 100
+            )
 
             color = LANGUAGE_PALETTE[
                 index % len(LANGUAGE_PALETTE)
             ]
 
             parts += [
-                rect(x, y - 9, 6, 6, color),
-                text(x + 14, y - 3, name, 12, PAPER),
+                rect(
+                    x, y - 10,
+                    7, 7,
+                    color,
+                ),
                 text(
-                    x + 14, y + 15,
+                    x + 17, y - 3,
+                    name,
+                    12, PAPER,
+                ),
+                text(
+                    x + 17, y + 15,
+                    f"{percentage:.1f}%",
+                    10, MUTED,
+                ),
+            ]
+
+        if other_bytes > 0:
+            percentage = (
+                other_bytes / total_bytes * 100
+            )
+
+            parts += [
+                rect(
+                    340, 378 + 4 * 39 - 10,
+                    7, 7,
+                    FAINT,
+                ),
+                text(
+                    357, 378 + 4 * 39 - 3,
+                    "Other",
+                    12, PAPER,
+                ),
+                text(
+                    357, 378 + 4 * 39 + 15,
                     f"{percentage:.1f}%",
                     10, MUTED,
                 ),
@@ -649,13 +869,15 @@ def generate_svg(languages, technologies, scanned):
             )
         )
 
-    # Technology section.
-    technology_start = (
-        470 + language_rows * 43
-    )
+    # -----------------------------------------------------
+    # TECHNOLOGY SECTION
+    # -----------------------------------------------------
 
     parts += [
-        rule(54, technology_start, 946, technology_start),
+        rule(
+            54, technology_start,
+            946, technology_start,
+        ),
         text(
             54, technology_start + 34,
             "02 / THE TOOLKIT",
@@ -701,12 +923,17 @@ def generate_svg(languages, technologies, scanned):
                 )
 
                 parts += [
-                    text(x, y, name, 12, PAPER),
+                    text(
+                        x, y,
+                        name,
+                        12, PAPER,
+                    ),
                     text(
                         x + column_width,
                         y,
                         f"{count:02d}/{scanned:02d}",
-                        10, MUTED, anchor="end",
+                        10, MUTED,
+                        anchor="end",
                     ),
                     rect(
                         x, y + 9,
@@ -725,24 +952,34 @@ def generate_svg(languages, technologies, scanned):
 
             y += 22
 
-    # Footer.
+    # -----------------------------------------------------
+    # FOOTER
+    # -----------------------------------------------------
+
     timestamp = datetime.now(
         timezone.utc
-    ).strftime("%d %b %Y / %H:%M UTC").upper()
+    ).strftime(
+        "%d %b %Y / %H:%M UTC"
+    ).upper()
 
     footer_y = height - 42
 
     parts += [
-        rule(54, footer_y - 20, 946, footer_y - 20),
+        rule(
+            54, footer_y - 20,
+            946, footer_y - 20,
+        ),
         text(
             54, footer_y,
-            "MEASURED FROM PUBLIC REPOSITORIES",
+            "MEASURED FROM PUBLIC & PRIVATE REPOSITORIES",
             9, MUTED, spacing=1,
         ),
         text(
             946, footer_y,
             timestamp,
-            9, ACCENT, anchor="end", spacing=1,
+            9, ACCENT,
+            anchor="end",
+            spacing=1,
         ),
         "</svg>",
     ]
@@ -757,7 +994,9 @@ def generate_svg(languages, technologies, scanned):
 def main():
     print("Starting repository analysis...")
 
-    languages, technologies, scanned = collect_statistics()
+    languages, technologies, scanned = (
+        collect_statistics()
+    )
 
     svg = generate_svg(
         languages,
@@ -766,13 +1005,24 @@ def main():
     )
 
     output = Path("assets/tech-stack.svg")
-    output.parent.mkdir(parents=True, exist_ok=True)
 
-    output.write_text(svg, encoding="utf-8")
+    output.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    output.write_text(
+        svg,
+        encoding="utf-8",
+    )
 
     print(f"Scanned {scanned} repositories.")
-    print(f"Found {len(languages)} programming languages.")
-    print(f"Detected {len(technologies)} technologies.")
+    print(
+        f"Found {len(languages)} programming languages."
+    )
+    print(
+        f"Detected {len(technologies)} technologies."
+    )
     print(f"Generated {output}")
 
 
