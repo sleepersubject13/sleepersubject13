@@ -1,4 +1,4 @@
-# Hello! Hej! Saluton! Здравствуйте! Komdu sæll og blessaður! 👋🏼
+# Hello! Komdu sæll og blessaður! 👋🏼
 
 👨🏼‍💻 I'm **Jim Kelly**, a software engineer who enjoys building things, understanding how technology works, and learning new languages, both human and programming languages.
 
