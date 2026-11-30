@@ -63,7 +63,7 @@ Currently exploring **openCV**, and **SFML**, with an interest in computer visio
 
 ## 🚀 Selected Projects
 
-### [Cochlea Simulator](https://github.com/sleepersubject13/cochlea-sim)
+### [Auditory Gene Therapy](https://github.com/sleepersubject13/cochlea-sim)
 
 A C++ project that simulates aspects of the human cochlea, the part of the inner ear responsible for processing sound. I built it to explore how biological systems can be represented computationally, while developing a deeper understanding of C++ and scientific simulation.
 
