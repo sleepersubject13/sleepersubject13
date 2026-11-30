@@ -25,7 +25,7 @@ jobs:
       - name: Generate technology statistics
         run: python scripts/generate-tech-stack.py
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORIES_TOKEN: ${{ secrets.REPOSITORIES_TOKEN }}
           GITHUB_USERNAME: sleepersubject13
 
       - name: Commit updated statistics
