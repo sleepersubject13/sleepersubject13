@@ -1,62 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1072" width="1000" height="1072">
-<rect width="1000" height="1072" fill="#F1EBDD"/>
-<text x="55" y="48" font-family="'Courier New', monospace" font-size="12" font-weight="bold" fill="#777365" text-anchor="start" letter-spacing="1.5">FIELD NOTES  /  ENGINEERING</text>
-<text x="945" y="48" font-family="'Courier New', monospace" font-size="12" font-weight="normal" fill="#777365" text-anchor="end">2026</text>
-<text x="55" y="112" font-family="Georgia, serif" font-size="43" font-weight="normal" fill="#292820" text-anchor="start">Technologies</text>
-<text x="57" y="145" font-family="Arial, sans-serif" font-size="15" font-weight="normal" fill="#777365" text-anchor="start">A snapshot of the tools behind my projects.</text>
-<line x1="55" y1="177" x2="945" y2="177" stroke="#D5CBB8" stroke-width="1"/>
-<text x="55" y="220" font-family="Georgia, serif" font-size="25" font-weight="normal" fill="#292820" text-anchor="start">01 / Languages</text>
-<text x="55" y="250" font-family="'Courier New', monospace" font-size="11" font-weight="normal" fill="#777365" text-anchor="start" letter-spacing="0.7">DISTRIBUTION BY REPOSITORY LANGUAGE BYTES</text>
-<path d="M 250 355 L 250.00 240.00 A 115 115 0 0 1 257.01 469.79 Z" fill="#628B8C" stroke="#F1EBDD" stroke-width="2"/>
-<path d="M 250 355 L 257.01 469.79 A 115 115 0 0 1 135.00 355.53 Z" fill="#597A91" stroke="#F1EBDD" stroke-width="2"/>
-<path d="M 250 355 L 135.00 355.53 A 115 115 0 0 1 177.70 265.57 Z" fill="#81749A" stroke="#F1EBDD" stroke-width="2"/>
-<path d="M 250 355 L 177.70 265.57 A 115 115 0 0 1 233.45 241.20 Z" fill="#C4A34E" stroke="#F1EBDD" stroke-width="2"/>
-<path d="M 250 355 L 233.45 241.20 A 115 115 0 0 1 245.59 240.08 Z" fill="#A65D5D" stroke="#F1EBDD" stroke-width="2"/>
-<path d="M 250 355 L 245.59 240.08 A 115 115 0 0 1 247.78 240.02 Z" fill="#B65D42" stroke="#F1EBDD" stroke-width="2"/>
-<path d="M 250 355 L 247.78 240.02 A 115 115 0 0 1 248.13 240.02 Z" fill="#A66E4F" stroke="#F1EBDD" stroke-width="2"/>
-<path d="M 250 355 L 248.13 240.02 A 115 115 0 0 1 250.00 240.00 Z" fill="#BDB5A5" stroke="#F1EBDD" stroke-width="2"/>
-<text x="490" y="285" font-family="'Courier New', monospace" font-size="11" font-weight="bold" fill="#777365" text-anchor="start">LANGUAGE</text>
-<text x="900" y="285" font-family="'Courier New', monospace" font-size="11" font-weight="bold" fill="#777365" text-anchor="end">SHARE</text>
-<rect x="490" y="313" width="12" height="12" fill="#628B8C"/>
-<text x="515" y="325" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#292820" text-anchor="start">Dart</text>
-<text x="900" y="325" font-family="'Courier New', monospace" font-size="15" font-weight="normal" fill="#777365" text-anchor="end">49.0%</text>
-<rect x="490" y="349" width="12" height="12" fill="#597A91"/>
-<text x="515" y="361" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#292820" text-anchor="start">TypeScript</text>
-<text x="900" y="361" font-family="'Courier New', monospace" font-size="15" font-weight="normal" fill="#777365" text-anchor="end">25.9%</text>
-<rect x="490" y="385" width="12" height="12" fill="#81749A"/>
-<text x="515" y="397" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#292820" text-anchor="start">Solidity</text>
-<text x="900" y="397" font-family="'Courier New', monospace" font-size="15" font-weight="normal" fill="#777365" text-anchor="end">14.3%</text>
-<rect x="490" y="421" width="12" height="12" fill="#C4A34E"/>
-<text x="515" y="433" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#292820" text-anchor="start">JavaScript</text>
-<text x="900" y="433" font-family="'Courier New', monospace" font-size="15" font-weight="normal" fill="#777365" text-anchor="end">8.5%</text>
-<rect x="490" y="457" width="12" height="12" fill="#A65D5D"/>
-<text x="515" y="469" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#292820" text-anchor="start">Ruby</text>
-<text x="900" y="469" font-family="'Courier New', monospace" font-size="15" font-weight="normal" fill="#777365" text-anchor="end">1.7%</text>
-<rect x="490" y="493" width="12" height="12" fill="#B65D42"/>
-<text x="515" y="505" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#292820" text-anchor="start">C++</text>
-<text x="900" y="505" font-family="'Courier New', monospace" font-size="15" font-weight="normal" fill="#777365" text-anchor="end">0.3%</text>
-<rect x="490" y="529" width="12" height="12" fill="#A66E4F"/>
-<text x="515" y="541" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#292820" text-anchor="start">Nim</text>
-<text x="900" y="541" font-family="'Courier New', monospace" font-size="15" font-weight="normal" fill="#777365" text-anchor="end">0.0%</text>
-<line x1="55" y1="582" x2="945" y2="582" stroke="#D5CBB8" stroke-width="1"/>
-<rect x="55" y="604" width="12" height="12" fill="#BDB5A5"/>
-<text x="80" y="616" font-family="'Courier New', monospace" font-size="12" font-weight="normal" fill="#777365" text-anchor="start">OTHER / REMAINING PROGRAMMING LANGUAGES</text>
-<text x="945" y="616" font-family="'Courier New', monospace" font-size="13" font-weight="normal" fill="#777365" text-anchor="end">0.3%</text>
-<line x1="55" y1="677" x2="945" y2="677" stroke="#D5CBB8" stroke-width="1"/>
-<text x="55" y="720" font-family="Georgia, serif" font-size="25" font-weight="normal" fill="#292820" text-anchor="start">02 / Tools &amp; frameworks</text>
-<text x="55" y="747" font-family="'Courier New', monospace" font-size="11" font-weight="normal" fill="#777365" text-anchor="start" letter-spacing="0.7">DETECTED ACROSS PROJECT REPOSITORIES</text>
-<text x="55" y="797" font-family="'Courier New', monospace" font-size="11" font-weight="bold" fill="#A9573D" text-anchor="start" letter-spacing="0.7">LANGUAGES &amp; SYSTEMS</text>
-<text x="300" y="797" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#292820" text-anchor="start">C++  ·  Python  ·  Nim  ·  Solidity  ·  CMake</text>
-<line x1="55" y1="832" x2="945" y2="832" stroke="#D5CBB8" stroke-width="1"/>
-<text x="55" y="857" font-family="'Courier New', monospace" font-size="11" font-weight="bold" fill="#A9573D" text-anchor="start" letter-spacing="0.7">WEB</text>
-<text x="300" y="857" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#292820" text-anchor="start">TypeScript  ·  JavaScript  ·  React  ·  Next.js</text>
-<line x1="55" y1="892" x2="945" y2="892" stroke="#D5CBB8" stroke-width="1"/>
-<text x="55" y="917" font-family="'Courier New', monospace" font-size="11" font-weight="bold" fill="#A9573D" text-anchor="start" letter-spacing="0.7">MOBILE</text>
-<text x="300" y="917" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#292820" text-anchor="start">Flutter  ·  Dart</text>
-<line x1="55" y1="952" x2="945" y2="952" stroke="#D5CBB8" stroke-width="1"/>
-<text x="55" y="977" font-family="'Courier New', monospace" font-size="11" font-weight="bold" fill="#A9573D" text-anchor="start" letter-spacing="0.7">BACKEND &amp; DATA</text>
-<text x="300" y="977" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="#292820" text-anchor="start">Supabase  ·  Firebase</text>
-<line x1="55" y1="1012" x2="945" y2="1012" stroke="#D5CBB8" stroke-width="1"/>
-<text x="55" y="1062" font-family="'Courier New', monospace" font-size="11" font-weight="normal" fill="#777365" text-anchor="start">23 REPOSITORIES SCANNED</text>
-<text x="945" y="1062" font-family="'Courier New', monospace" font-size="11" font-weight="normal" fill="#777365" text-anchor="end">AUTOMATICALLY UPDATED</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="922" viewBox="0 0 1000 922" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">Technologies Report</title>
+  <desc id="svg-desc">Editorial summary of programming language distribution and detected tools.</desc>
+  <rect x="0" y="0" width="1000" height="922" fill="#F1EBDD" />
+  <text x="64" y="56" font-family="'Courier New', Courier, monospace" font-size="11" letter-spacing="1.8" fill="#5E5A4E">FIELD NOTES / ENGINEERING</text>
+  <text x="936" y="56" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" letter-spacing="1.8" fill="#5E5A4E">2026</text>
+  <text x="64" y="98" font-family="Georgia, 'Times New Roman', serif" font-size="36" font-weight="normal" fill="#292820">Technologies</text>
+  <text x="64" y="126" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5E5A4E">A snapshot of the tools behind my projects.</text>
+  <line x1="64" y1="150" x2="936" y2="150" stroke="#D5CBB8" stroke-width="1" />
+  <text x="64" y="188" font-family="Georgia, 'Times New Roman', serif" font-size="21" font-weight="normal" fill="#292820">01 / Languages</text>
+  <text x="64" y="208" font-family="'Courier New', Courier, monospace" font-size="11" letter-spacing="1.4" fill="#5E5A4E">PROGRAMMING LANGUAGE SHARE BY REPOSITORY BYTES</text>
+  <path d="M 212.00 368.00 L 212.00 236.00 A 132.00 132.00 0 0 1 220.05 499.75 Z" fill="#A9573D" stroke="#F1EBDD" stroke-width="2" stroke-linejoin="round" />
+  <path d="M 212.00 368.00 L 220.05 499.75 A 132.00 132.00 0 0 1 80.00 368.61 Z" fill="#657C91" stroke="#F1EBDD" stroke-width="2" stroke-linejoin="round" />
+  <path d="M 212.00 368.00 L 80.00 368.61 A 132.00 132.00 0 0 1 129.01 265.35 Z" fill="#718065" stroke="#F1EBDD" stroke-width="2" stroke-linejoin="round" />
+  <path d="M 212.00 368.00 L 129.01 265.35 A 132.00 132.00 0 0 1 193.00 237.37 Z" fill="#B99750" stroke="#F1EBDD" stroke-width="2" stroke-linejoin="round" />
+  <path d="M 212.00 368.00 L 193.00 237.37 A 132.00 132.00 0 0 1 206.93 236.10 Z" fill="#628B8C" stroke="#F1EBDD" stroke-width="2" stroke-linejoin="round" />
+  <path d="M 212.00 368.00 L 206.93 236.10 A 132.00 132.00 0 0 1 209.45 236.02 Z" fill="#7E6474" stroke="#F1EBDD" stroke-width="2" stroke-linejoin="round" />
+  <path d="M 212.00 368.00 L 209.45 236.02 A 132.00 132.00 0 0 1 209.84 236.02 Z" fill="#8C6A54" stroke="#F1EBDD" stroke-width="2" stroke-linejoin="round" />
+  <path d="M 212.00 368.00 L 209.84 236.02 A 132.00 132.00 0 0 1 212.00 236.00 Z" fill="#9C9380" stroke="#F1EBDD" stroke-width="2" stroke-linejoin="round" />
+  <rect x="412" y="254.0" width="11" height="11" fill="#A9573D" />
+  <text x="434" y="264.0" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#292820">Dart</text>
+  <text x="936" y="264.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="14" fill="#292820">49.0%</text>
+  <line x1="412" y1="277.0" x2="936" y2="277.0" stroke="#E3DAC8" stroke-width="1" />
+  <rect x="412" y="290.0" width="11" height="11" fill="#657C91" />
+  <text x="434" y="300.0" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#292820">TypeScript</text>
+  <text x="936" y="300.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="14" fill="#292820">25.9%</text>
+  <line x1="412" y1="313.0" x2="936" y2="313.0" stroke="#E3DAC8" stroke-width="1" />
+  <rect x="412" y="326.0" width="11" height="11" fill="#718065" />
+  <text x="434" y="336.0" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#292820">Solidity</text>
+  <text x="936" y="336.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="14" fill="#292820">14.3%</text>
+  <line x1="412" y1="349.0" x2="936" y2="349.0" stroke="#E3DAC8" stroke-width="1" />
+  <rect x="412" y="362.0" width="11" height="11" fill="#B99750" />
+  <text x="434" y="372.0" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#292820">JavaScript</text>
+  <text x="936" y="372.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="14" fill="#292820">8.5%</text>
+  <line x1="412" y1="385.0" x2="936" y2="385.0" stroke="#E3DAC8" stroke-width="1" />
+  <rect x="412" y="398.0" width="11" height="11" fill="#628B8C" />
+  <text x="434" y="408.0" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#292820">Ruby</text>
+  <text x="936" y="408.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="14" fill="#292820">1.7%</text>
+  <line x1="412" y1="421.0" x2="936" y2="421.0" stroke="#E3DAC8" stroke-width="1" />
+  <rect x="412" y="434.0" width="11" height="11" fill="#7E6474" />
+  <text x="434" y="444.0" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#292820">C++</text>
+  <text x="936" y="444.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="14" fill="#292820">0.3%</text>
+  <line x1="412" y1="457.0" x2="936" y2="457.0" stroke="#E3DAC8" stroke-width="1" />
+  <rect x="412" y="470.0" width="11" height="11" fill="#8C6A54" />
+  <text x="434" y="480.0" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#292820">Nim</text>
+  <text x="936" y="480.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="14" fill="#292820">0.0%</text>
+  <line x1="64" y1="522" x2="936" y2="522" stroke="#E3DAC8" stroke-width="1" />
+  <rect x="64" y="538" width="11" height="11" fill="#9C9380" />
+  <text x="86" y="548" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5E5A4E">Other programming languages</text>
+  <text x="936" y="548" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="14" fill="#5E5A4E">0.3%</text>
+  <line x1="64" y1="594" x2="936" y2="594" stroke="#D5CBB8" stroke-width="1" />
+  <text x="64" y="632" font-family="Georgia, 'Times New Roman', serif" font-size="21" font-weight="normal" fill="#292820">02 / Tools &amp; frameworks</text>
+  <text x="64" y="652" font-family="'Courier New', Courier, monospace" font-size="11" letter-spacing="1.4" fill="#5E5A4E">DETECTED ACROSS PROJECT REPOSITORIES</text>
+  <text x="64" y="700" font-family="'Courier New', Courier, monospace" font-size="11.5" letter-spacing="1.1" fill="#5E5A4E">LANGUAGES &amp; SYSTEMS</text>
+  <text x="324" y="700" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#292820">C++, Python, Nim, Solidity, CMake</text>
+  <line x1="64" y1="716" x2="936" y2="716" stroke="#E3DAC8" stroke-width="1" />
+  <text x="64" y="738" font-family="'Courier New', Courier, monospace" font-size="11.5" letter-spacing="1.1" fill="#5E5A4E">WEB</text>
+  <text x="324" y="738" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#292820">TypeScript, JavaScript, React, Next.js</text>
+  <line x1="64" y1="754" x2="936" y2="754" stroke="#E3DAC8" stroke-width="1" />
+  <text x="64" y="776" font-family="'Courier New', Courier, monospace" font-size="11.5" letter-spacing="1.1" fill="#5E5A4E">MOBILE</text>
+  <text x="324" y="776" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#292820">Flutter, Dart</text>
+  <line x1="64" y1="792" x2="936" y2="792" stroke="#E3DAC8" stroke-width="1" />
+  <text x="64" y="814" font-family="'Courier New', Courier, monospace" font-size="11.5" letter-spacing="1.1" fill="#5E5A4E">BACKEND &amp; DATA</text>
+  <text x="324" y="814" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#292820">Supabase, Firebase</text>
+  <line x1="64" y1="854" x2="936" y2="854" stroke="#D5CBB8" stroke-width="1" />
+  <text x="64" y="882" font-family="'Courier New', Courier, monospace" font-size="11" letter-spacing="1.4" fill="#5E5A4E">23 REPOSITORIES SCANNED</text>
+  <text x="936" y="882" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" letter-spacing="1.4" fill="#5E5A4E">AUTOMATICALLY UPDATED</text>
 </svg>
