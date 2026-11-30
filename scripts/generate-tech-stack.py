@@ -25,15 +25,19 @@ DEFAULT_OUTPUT_PATH = Path("assets/tech-stack.svg")
 REQUEST_TIMEOUT_SECONDS = 20
 MAX_DISPLAYED_LANGUAGES = 7
 MAX_MANIFESTS_PER_TYPE = 5
+MAX_SWIFT_INSPECTION_FILES = 6
 
 SVG_WIDTH = 1000
 MARGIN_X = 64
 RIGHT_X = SVG_WIDTH - MARGIN_X
 CONTENT_WIDTH = SVG_WIDTH - (2 * MARGIN_X)
 
-PIE_RADIUS = 132.0
-PIE_CX = float(MARGIN_X + int(PIE_RADIUS) + 16)
-LEGEND_X = 412
+PIE_RADIUS = 134.0
+PIE_RING_RADIUS = 146.0
+PIE_TICK_OUTER = 152.0
+PIE_CX = 216.0
+LEGEND_X = 408
+LEGEND_VOLUME_X = 820
 LEGEND_ROW_HEIGHT = 36
 
 # Warm-paper retro editorial palette (no pure white or pure black)
@@ -42,6 +46,7 @@ COLOR_TEXT_PRIMARY = "#292820"
 COLOR_TEXT_SECONDARY = "#5E5A4E"
 COLOR_RULE = "#D5CBB8"
 COLOR_RULE_SUBTLE = "#E3DAC8"
+COLOR_TICK = "#8A8270"
 COLOR_OTHER = "#9C9380"
 
 SLICE_PALETTE = (
@@ -138,16 +143,35 @@ IGNORED_PATH_PARTS = frozenset(
         "build",
         "dist",
         "node_modules",
+        "Pods",
         "target",
         "vendor",
         "venv",
     }
 )
 
+FLUTTER_BOILERPLATE_PREFIXES = (
+    "ios/runner/",
+    "macos/runner/",
+    "android/app/src/main/",
+)
+
 CATEGORY_ORDER: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Languages & systems", ("C++", "C", "Python", "Nim", "Go", "Rust", "Solidity", "CMake")),
     ("Web", ("TypeScript", "JavaScript", "React", "Next.js")),
-    ("Mobile", ("Flutter", "Dart")),
+    (
+        "Mobile",
+        (
+            "Flutter",
+            "Dart",
+            "React Native",
+            "Swift",
+            "SwiftUI",
+            "UIKit",
+            "Kotlin",
+            "Jetpack Compose",
+        ),
+    ),
     ("Backend & data", ("Supabase", "Firebase", "PostgreSQL")),
     ("Infrastructure", ("Docker",)),
 )
@@ -159,9 +183,20 @@ JS_EXTENSIONS = (".js", ".jsx", ".mjs", ".cjs")
 DOCKER_COMPOSE_FILENAMES = frozenset(
     {"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"}
 )
+GRADLE_FILENAMES = frozenset({"build.gradle", "build.gradle.kts", "libs.versions.toml"})
 
 POSTGRES_PACKAGES = frozenset(
-    {"pg", "postgres", "pg-promise", "@neondatabase/serverless", "psycopg2", "psycopg2-binary", "psycopg", "asyncpg", "pg8000"}
+    {
+        "pg",
+        "postgres",
+        "pg-promise",
+        "@neondatabase/serverless",
+        "psycopg2",
+        "psycopg2-binary",
+        "psycopg",
+        "asyncpg",
+        "pg8000",
+    }
 )
 
 
@@ -176,7 +211,7 @@ class GitHubAPIError(RuntimeError):
 
 @dataclass(frozen=True)
 class LanguageSlice:
-    """Single language entry prepared for pie chart and legend rendering."""
+    """Single language entry prepared for pie chart and ledger rendering."""
 
     name: str
     bytes_count: int
@@ -185,11 +220,19 @@ class LanguageSlice:
 
 
 @dataclass(frozen=True)
+class TechItem:
+    """Detected technology and the count of repositories where it appears."""
+
+    name: str
+    repo_count: int
+
+
+@dataclass(frozen=True)
 class TechCategory:
     """Detected technologies grouped under an editorial category."""
 
     name: str
-    technologies: tuple[str, ...]
+    items: tuple[TechItem, ...]
 
 
 @dataclass(frozen=True)
@@ -205,6 +248,24 @@ class CollectedStats:
 def escape_svg_text(value: object) -> str:
     """Escape text for safe inclusion inside SVG attributes and text nodes."""
     return xml_escape(str(value), {'"': "&quot;", "'": "&apos;"})
+
+
+def format_bytes(num_bytes: int) -> str:
+    """Format byte counts concisely for tabular display."""
+    if num_bytes < 1024:
+        return f"{num_bytes} B"
+    if num_bytes < 1024 * 1024:
+        return f"{num_bytes / 1024.0:.1f} KB"
+    if num_bytes < 1024 * 1024 * 1024:
+        return f"{num_bytes / (1024.0 * 1024.0):.1f} MB"
+    return f"{num_bytes / (1024.0 * 1024.0 * 1024.0):.2f} GB"
+
+
+def format_percentage(percentage: float, bytes_count: int) -> str:
+    """Avoid displaying 0.0% for languages that have non-zero bytes."""
+    if bytes_count > 0 and percentage < 0.05:
+        return "<0.1%"
+    return f"{percentage:.1f}%"
 
 
 def _parse_next_link(link_header: str | None) -> str | None:
@@ -391,6 +452,11 @@ def _is_ignored_path(path: str) -> bool:
     return any(part in IGNORED_PATH_PARTS for part in parts[:-1])
 
 
+def _is_flutter_boilerplate(path: str) -> bool:
+    lowered = path.lower()
+    return any(lowered.startswith(prefix) for prefix in FLUTTER_BOILERPLATE_PREFIXES)
+
+
 def _parse_package_json(content: str, detected: set[str]) -> None:
     try:
         data = json.loads(content)
@@ -407,6 +473,8 @@ def _parse_package_json(content: str, detected: set[str]) -> None:
 
     if "typescript" in deps:
         detected.add("TypeScript")
+    if "react-native" in deps or "expo" in deps:
+        detected.add("React Native")
     if "react" in deps or "react-dom" in deps:
         detected.add("React")
     if "next" in deps:
@@ -419,8 +487,9 @@ def _parse_package_json(content: str, detected: set[str]) -> None:
         detected.add("PostgreSQL")
 
 
-def _parse_pubspec_yaml(content: str, detected: set[str]) -> None:
+def _parse_pubspec_yaml(content: str, detected: set[str]) -> bool:
     detected.add("Dart")
+    is_flutter = False
     in_deps = False
     for raw_line in content.splitlines():
         line = raw_line.split("#", 1)[0].rstrip()
@@ -435,10 +504,12 @@ def _parse_pubspec_yaml(content: str, detected: set[str]) -> None:
             pkg = stripped.split(":", 1)[0].strip().lower()
             if pkg == "flutter":
                 detected.add("Flutter")
+                is_flutter = True
             elif pkg in ("supabase", "supabase_flutter"):
                 detected.add("Supabase")
             elif pkg in ("firebase_core", "firebase_auth", "cloud_firestore", "firebase_database"):
                 detected.add("Firebase")
+    return is_flutter
 
 
 def _parse_python_requirements(content: str, detected: set[str]) -> None:
@@ -473,6 +544,34 @@ def _parse_docker_compose(content: str, detected: set[str]) -> None:
         detected.add("PostgreSQL")
 
 
+def _parse_swift_source(content: str, detected: set[str]) -> None:
+    if re.search(r"^\s*import\s+SwiftUI\b", content, flags=re.MULTILINE):
+        detected.add("SwiftUI")
+    if re.search(r"^\s*import\s+UIKit\b", content, flags=re.MULTILINE):
+        detected.add("UIKit")
+
+
+def _parse_gradle_file(content: str, detected: set[str]) -> None:
+    lowered = content.lower()
+    if "org.jetbrains.kotlin" in lowered or "kotlin(" in lowered:
+        detected.add("Kotlin")
+    if (
+        "androidx.compose" in lowered
+        or "org.jetbrains.compose" in lowered
+        or re.search(r"\bcompose\s*=\s*true\b", lowered)
+    ):
+        detected.add("Jetpack Compose")
+
+
+def _swift_inspection_priority(path: str) -> tuple[int, int, str]:
+    lower_name = path.rsplit("/", 1)[-1].lower()
+    is_priority_name = 0 if (
+        lower_name.endswith(("app.swift", "view.swift", "controller.swift"))
+        or lower_name in ("contentview.swift", "appdelegate.swift", "scenedelegate.swift")
+    ) else 1
+    return (is_priority_name, path.count("/"), path)
+
+
 def detect_technologies(
     repo_files: list[str],
     read_file_fn: Callable[[str], str | None],
@@ -481,22 +580,34 @@ def detect_technologies(
     detected: set[str] = set()
     has_nim_files = False
 
+    active_files = [path for path in repo_files if not _is_ignored_path(path)]
+
+    # Inspect pubspec.yaml first so Flutter boilerplate runner folders don't cause false
+    # positives for Swift, UIKit, or Kotlin.
+    pubspecs = [p for p in active_files if p.rsplit("/", 1)[-1].lower() == "pubspec.yaml"]
+    is_flutter_repo = False
+    for manifest_path in sorted(pubspecs, key=lambda p: (p.count("/"), len(p)))[:MAX_MANIFESTS_PER_TYPE]:
+        content = read_file_fn(manifest_path)
+        if content and _parse_pubspec_yaml(content, detected):
+            is_flutter_repo = True
+
     package_jsons: list[str] = []
-    pubspecs: list[str] = []
     req_files: list[str] = []
     pyprojects: list[str] = []
     compose_files: list[str] = []
+    swift_files: list[str] = []
+    gradle_files: list[str] = []
 
-    for path in repo_files:
-        if _is_ignored_path(path):
-            continue
+    for path in active_files:
         parts = path.split("/")
         filename = parts[-1]
         lower_name = filename.lower()
-        lower_path = path.lower()
 
         if "supabase" in (seg.lower() for seg in parts[:-1]):
             detected.add("Supabase")
+
+        if is_flutter_repo and _is_flutter_boilerplate(path):
+            continue
 
         if lower_name.endswith(CPP_EXTENSIONS):
             detected.add("C++")
@@ -521,6 +632,12 @@ def detect_technologies(
             detected.add("JavaScript")
         elif lower_name.endswith(".dart"):
             detected.add("Dart")
+        elif lower_name.endswith(".swift") or filename == "Package.swift":
+            detected.add("Swift")
+            if lower_name.endswith(".swift"):
+                swift_files.append(path)
+        elif lower_name.endswith(".kt"):
+            detected.add("Kotlin")
         elif lower_name.endswith(".sql"):
             detected.add("PostgreSQL")
 
@@ -537,40 +654,51 @@ def detect_technologies(
 
         if lower_name == "package.json":
             package_jsons.append(path)
-        elif lower_name == "pubspec.yaml":
-            pubspecs.append(path)
         elif lower_name == "requirements.txt" or (
             lower_name.startswith("requirements") and lower_name.endswith(".txt")
         ):
             req_files.append(path)
         elif lower_name == "pyproject.toml":
             pyprojects.append(path)
+        elif lower_name in GRADLE_FILENAMES:
+            gradle_files.append(path)
 
-        # Avoid unused variable lint warnings while keeping lowercase path available if needed
-        _ = lower_path
-
-    def _inspect_manifests(paths: list[str], parser: Callable[[str, set[str]], None]) -> None:
-        for manifest_path in sorted(paths, key=lambda p: (p.count("/"), len(p)))[:MAX_MANIFESTS_PER_TYPE]:
+    def _inspect_manifests(paths: list[str], parser: Callable[[str, set[str]], None], limit: int = MAX_MANIFESTS_PER_TYPE) -> None:
+        for manifest_path in sorted(paths, key=lambda p: (p.count("/"), len(p)))[:limit]:
             content = read_file_fn(manifest_path)
             if content:
                 parser(content, detected)
 
     _inspect_manifests(package_jsons, _parse_package_json)
-    _inspect_manifests(pubspecs, _parse_pubspec_yaml)
     _inspect_manifests(req_files, _parse_python_requirements)
     _inspect_manifests(pyprojects, _parse_pyproject_toml)
     _inspect_manifests(compose_files, _parse_docker_compose)
+    _inspect_manifests(gradle_files, _parse_gradle_file)
+
+    for swift_path in sorted(swift_files, key=_swift_inspection_priority)[:MAX_SWIFT_INSPECTION_FILES]:
+        content = read_file_fn(swift_path)
+        if content:
+            _parse_swift_source(content, detected)
 
     return detected, has_nim_files
 
 
-def group_technologies(detected: set[str]) -> tuple[TechCategory, ...]:
+def group_technologies(tech_counts: dict[str, int] | set[str]) -> tuple[TechCategory, ...]:
     """Arrange detected technologies into ordered, non-empty editorial categories."""
+    counts = (
+        {tech: 1 for tech in tech_counts}
+        if isinstance(tech_counts, set)
+        else tech_counts
+    )
     categories: list[TechCategory] = []
     for cat_name, ordered_techs in CATEGORY_ORDER:
-        present = tuple(tech for tech in ordered_techs if tech in detected)
+        present = tuple(
+            TechItem(name=tech, repo_count=counts[tech])
+            for tech in ordered_techs
+            if counts.get(tech, 0) > 0
+        )
         if present:
-            categories.append(TechCategory(name=cat_name, technologies=present))
+            categories.append(TechCategory(name=cat_name, items=present))
     return tuple(categories)
 
 
@@ -581,7 +709,7 @@ def collect_statistics(username: str, token: str) -> CollectedStats:
     print(f"Found {len(repositories)} eligible repositories (excluding profile repo, forks, and archives).")
 
     language_bytes: dict[str, int] = {}
-    all_detected: set[str] = set()
+    tech_repo_counts: dict[str, int] = {}
     nim_files_detected = False
 
     for index, repo in enumerate(repositories, start=1):
@@ -602,13 +730,14 @@ def collect_statistics(username: str, token: str) -> CollectedStats:
                 o, n, file_path, token, ref=b or None
             ),
         )
-        all_detected.update(repo_techs)
+        for tech in repo_techs:
+            tech_repo_counts[tech] = tech_repo_counts.get(tech, 0) + 1
         nim_files_detected = nim_files_detected or repo_has_nim
 
     return CollectedStats(
         repositories_scanned=len(repositories),
         language_bytes=language_bytes,
-        categories=group_technologies(all_detected),
+        categories=group_technologies(tech_repo_counts),
         nim_files_detected=nim_files_detected,
     )
 
@@ -704,43 +833,52 @@ def build_pie_chart(
     cy: float,
     radius: float,
 ) -> list[str]:
-    """Build native SVG path elements for a solid-center pie chart."""
-    if not slices:
-        return [
-            f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" '
-            f'fill="none" stroke="{COLOR_RULE}" stroke-width="1.5" />'
-        ]
+    """Build native SVG paths for a solid-center pie chart with precision outer ticks."""
+    elements: list[str] = [
+        f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{PIE_RING_RADIUS:.2f}" '
+        f'fill="none" stroke="{COLOR_RULE}" stroke-width="0.75" />'
+    ]
+    for angle_deg in (-90, 0, 90, 180):
+        rad = math.radians(angle_deg)
+        tx1 = cx + PIE_RING_RADIUS * math.cos(rad)
+        ty1 = cy + PIE_RING_RADIUS * math.sin(rad)
+        tx2 = cx + PIE_TICK_OUTER * math.cos(rad)
+        ty2 = cy + PIE_TICK_OUTER * math.sin(rad)
+        elements.append(
+            f'  <line x1="{tx1:.2f}" y1="{ty1:.2f}" x2="{tx2:.2f}" y2="{ty2:.2f}" '
+            f'stroke="{COLOR_TICK}" stroke-width="1" />'
+        )
 
     total_bytes = sum(s.bytes_count for s in slices)
-    if total_bytes <= 0:
-        return [
+    if not slices or total_bytes <= 0:
+        elements.append(
             f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" '
             f'fill="none" stroke="{COLOR_RULE}" stroke-width="1.5" />'
-        ]
+        )
+        return elements
 
     if len(slices) == 1:
         only = slices[0]
-        return [
+        elements.append(
             f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" '
-            f'fill="{only.color}" stroke="{COLOR_BG}" stroke-width="2" />'
-        ]
+            f'fill="{only.color}" stroke="{COLOR_BG}" stroke-width="1.2" />'
+        )
+        return elements
 
-    elements: list[str] = []
     current_deg = -90.0
-
     for idx, sl in enumerate(slices):
         fraction = sl.bytes_count / total_bytes
-        sweep_deg = 270.0 if False else (fraction * 360.0)
         if idx == len(slices) - 1:
             end_deg = 270.0
             sweep_deg = end_deg - current_deg
         else:
+            sweep_deg = fraction * 360.0
             end_deg = current_deg + sweep_deg
 
         if sweep_deg >= 359.999:
             elements.append(
                 f'  <circle cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" '
-                f'fill="{sl.color}" stroke="{COLOR_BG}" stroke-width="2" />'
+                f'fill="{sl.color}" stroke="{COLOR_BG}" stroke-width="1.2" />'
             )
             current_deg = end_deg
             continue
@@ -760,31 +898,19 @@ def build_pie_chart(
         )
         elements.append(
             f'  <path d="{path_d}" fill="{sl.color}" '
-            f'stroke="{COLOR_BG}" stroke-width="2" stroke-linejoin="round" />'
+            f'stroke="{COLOR_BG}" stroke-width="1.2" stroke-linejoin="round" />'
         )
         current_deg = end_deg
 
     return elements
 
 
-def _wrap_comma_items(items: tuple[str, ...], max_chars: int = 66) -> list[str]:
-    """Wrap comma-separated technology names cleanly across lines without splitting a name."""
-    if not items:
-        return []
-    lines: list[str] = []
-    current = ""
-    for idx, item in enumerate(items):
-        suffix = "," if idx < len(items) - 1 else ""
-        token = f"{item}{suffix}"
-        candidate = token if not current else f"{current} {token}"
-        if current and len(candidate) > max_chars:
-            lines.append(current)
-            current = token
-        else:
-            current = candidate
-    if current:
-        lines.append(current)
-    return lines
+def _choose_grid_columns(category_count: int) -> int:
+    if category_count <= 1:
+        return 1
+    if category_count in (2, 4):
+        return 2
+    return 3
 
 
 def generate_svg(stats: CollectedStats, year: int | None = None) -> str:
@@ -798,73 +924,151 @@ def generate_svg(stats: CollectedStats, year: int | None = None) -> str:
     nim_in_api = "Nim" in stats.language_bytes and stats.language_bytes["Nim"] > 0
     show_nim_note = stats.nim_files_detected and not nim_in_api
 
+    tracked_lang_count = sum(
+        1 for lang, count in stats.language_bytes.items() if lang in PROGRAMMING_LANGUAGES and count > 0
+    )
+    detected_tech_count = sum(len(cat.items) for cat in stats.categories)
+
     body: list[str] = []
 
-    # Header
-    header_meta_y = 56
+    # Masthead double-rule
     body.append(
-        f'  <text x="{MARGIN_X}" y="{header_meta_y}" font-family="{FONT_MONO}" '
+        f'  <line x1="{MARGIN_X}" y1="36" x2="{RIGHT_X}" y2="36" stroke="{COLOR_TEXT_PRIMARY}" stroke-width="2" />'
+    )
+    body.append(
+        f'  <line x1="{MARGIN_X}" y1="40" x2="{RIGHT_X}" y2="40" stroke="{COLOR_RULE}" stroke-width="1" />'
+    )
+
+    # Top metadata strip
+    body.append(
+        f'  <text x="{MARGIN_X}" y="58" font-family="{FONT_MONO}" '
         f'font-size="11" letter-spacing="1.8" fill="{COLOR_TEXT_SECONDARY}">FIELD NOTES / ENGINEERING</text>'
     )
     body.append(
-        f'  <text x="{RIGHT_X}" y="{header_meta_y}" text-anchor="end" font-family="{FONT_MONO}" '
-        f'font-size="11" letter-spacing="1.8" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(report_year)}</text>'
+        f'  <text x="{RIGHT_X}" y="58" text-anchor="end" font-family="{FONT_MONO}" '
+        f'font-size="11" letter-spacing="1.8" fill="{COLOR_TEXT_SECONDARY}">EDITION {escape_svg_text(report_year)}</text>'
     )
-    title_y = header_meta_y + 42
+
+    # Main display title + right-hand colophon index
     body.append(
-        f'  <text x="{MARGIN_X}" y="{title_y}" font-family="{FONT_SERIF}" '
-        f'font-size="36" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">Technologies</text>'
+        f'  <text x="{MARGIN_X}" y="114" font-family="{FONT_SERIF}" '
+        f'font-size="42" letter-spacing="-0.5" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">Technologies</text>'
     )
-    subtitle_y = title_y + 28
     body.append(
-        f'  <text x="{MARGIN_X}" y="{subtitle_y}" font-family="{FONT_SANS}" '
+        f'  <text x="{MARGIN_X}" y="142" font-family="{FONT_SANS}" '
         f'font-size="15" fill="{COLOR_TEXT_SECONDARY}">A snapshot of the tools behind my projects.</text>'
     )
-    header_rule_y = subtitle_y + 24
+
+    body.append(
+        f'  <line x1="652" y1="80" x2="652" y2="144" stroke="{COLOR_RULE}" stroke-width="1" />'
+    )
+    index_rows = (
+        ("REPOSITORIES", f"{stats.repositories_scanned} SCANNED"),
+        ("LANGUAGES", f"{tracked_lang_count} TRACKED"),
+        ("STACK ITEMS", f"{detected_tech_count} DETECTED"),
+    )
+    for idx, (label, val) in enumerate(index_rows):
+        row_y = 95 + idx * 20
+        body.append(
+            f'  <text x="672" y="{row_y}" font-family="{FONT_MONO}" '
+            f'font-size="10.5" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">{label}</text>'
+        )
+        body.append(
+            f'  <text x="{RIGHT_X}" y="{row_y}" text-anchor="end" font-family="{FONT_MONO}" '
+            f'font-size="11" letter-spacing="0.8" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(val)}</text>'
+        )
+
+    header_rule_y = 164
     body.append(
         f'  <line x1="{MARGIN_X}" y1="{header_rule_y}" x2="{RIGHT_X}" y2="{header_rule_y}" '
-        f'stroke="{COLOR_RULE}" stroke-width="1" />'
+        f'stroke="{COLOR_TEXT_PRIMARY}" stroke-width="1" />'
     )
 
     # Section 01: Languages
     cursor_y = header_rule_y + 38
     body.append(
         f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_SERIF}" '
-        f'font-size="21" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">01 / Languages</text>'
+        f'font-size="22" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">01 / Languages</text>'
+    )
+    body.append(
+        f'  <text x="{RIGHT_X}" y="{cursor_y}" text-anchor="end" font-family="{FONT_MONO}" '
+        f'font-size="10.5" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">FIG. 01 — BYTE DISTRIBUTION</text>'
     )
     cursor_y += 20
     body.append(
         f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_MONO}" '
-        f'font-size="11" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">'
+        f'font-size="10.5" letter-spacing="1.3" fill="{COLOR_TEXT_SECONDARY}">'
         f'PROGRAMMING LANGUAGE SHARE BY REPOSITORY BYTES</text>'
     )
 
     block_top = cursor_y + 28
-    pie_height = int(2 * PIE_RADIUS)
-    legend_height = len(displayed_slices) * LEGEND_ROW_HEIGHT if displayed_slices else LEGEND_ROW_HEIGHT
-    main_block_height = max(pie_height, legend_height)
-    pie_cy = block_top + main_block_height / 2.0
+    pie_block_height = int(2 * PIE_TICK_OUTER) + 26
+    legend_header_h = 24
+    legend_rows_h = len(displayed_slices) * LEGEND_ROW_HEIGHT if displayed_slices else LEGEND_ROW_HEIGHT
+    legend_height = legend_header_h + legend_rows_h
+    main_block_height = max(pie_block_height, legend_height)
 
+    pie_cy = block_top + (main_block_height - 26) / 2.0
     body.extend(build_pie_chart(pie_slices, PIE_CX, pie_cy, PIE_RADIUS))
+
+    caption_y = pie_cy + PIE_TICK_OUTER + 18
+    body.append(
+        f'  <text x="{PIE_CX:.1f}" y="{caption_y:.1f}" text-anchor="middle" font-family="{FONT_MONO}" '
+        f'font-size="10" letter-spacing="1.3" fill="{COLOR_TEXT_SECONDARY}">FIG. 01 · SOLID PROJECTION</text>'
+    )
 
     if displayed_slices:
         legend_start_y = block_top + (main_block_height - legend_height) / 2.0
+        header_text_y = legend_start_y + 14
+        body.append(
+            f'  <text x="{LEGEND_X}" y="{header_text_y:.1f}" font-family="{FONT_MONO}" '
+            f'font-size="10" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">NO.</text>'
+        )
+        body.append(
+            f'  <text x="{LEGEND_X + 34}" y="{header_text_y:.1f}" font-family="{FONT_MONO}" '
+            f'font-size="10" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">LANGUAGE</text>'
+        )
+        body.append(
+            f'  <text x="{LEGEND_VOLUME_X}" y="{header_text_y:.1f}" text-anchor="end" font-family="{FONT_MONO}" '
+            f'font-size="10" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">VOLUME</text>'
+        )
+        body.append(
+            f'  <text x="{RIGHT_X}" y="{header_text_y:.1f}" text-anchor="end" font-family="{FONT_MONO}" '
+            f'font-size="10" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">SHARE</text>'
+        )
+        header_line_y = legend_start_y + legend_header_h - 1
+        body.append(
+            f'  <line x1="{LEGEND_X}" y1="{header_line_y:.1f}" x2="{RIGHT_X}" y2="{header_line_y:.1f}" '
+            f'stroke="{COLOR_TEXT_PRIMARY}" stroke-width="1" />'
+        )
+
+        rows_top = legend_start_y + legend_header_h
         for idx, sl in enumerate(displayed_slices):
-            row_top = legend_start_y + idx * LEGEND_ROW_HEIGHT
-            text_y = row_top + 22
+            row_top = rows_top + idx * LEGEND_ROW_HEIGHT
+            text_y = row_top + 23
             swatch_y = text_y - 10
-            pct_text = f"{sl.percentage:.1f}%"
+            index_str = f"{idx + 1:02d}"
+            vol_str = format_bytes(sl.bytes_count)
+            pct_str = format_percentage(sl.percentage, sl.bytes_count)
 
             body.append(
-                f'  <rect x="{LEGEND_X}" y="{swatch_y:.1f}" width="11" height="11" fill="{sl.color}" />'
+                f'  <text x="{LEGEND_X}" y="{text_y:.1f}" font-family="{FONT_MONO}" '
+                f'font-size="11.5" fill="{COLOR_TEXT_SECONDARY}">{index_str}</text>'
             )
             body.append(
-                f'  <text x="{LEGEND_X + 22}" y="{text_y:.1f}" font-family="{FONT_SANS}" '
+                f'  <rect x="{LEGEND_X + 34}" y="{swatch_y:.1f}" width="11" height="11" fill="{sl.color}" />'
+            )
+            body.append(
+                f'  <text x="{LEGEND_X + 54}" y="{text_y:.1f}" font-family="{FONT_SANS}" '
                 f'font-size="15" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(sl.name)}</text>'
             )
             body.append(
+                f'  <text x="{LEGEND_VOLUME_X}" y="{text_y:.1f}" text-anchor="end" font-family="{FONT_MONO}" '
+                f'font-size="12.5" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(vol_str)}</text>'
+            )
+            body.append(
                 f'  <text x="{RIGHT_X}" y="{text_y:.1f}" text-anchor="end" font-family="{FONT_MONO}" '
-                f'font-size="14" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(pct_text)}</text>'
+                f'font-size="14" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(pct_str)}</text>'
             )
             if idx < len(displayed_slices) - 1:
                 rule_y = row_top + LEGEND_ROW_HEIGHT - 1
@@ -884,14 +1088,16 @@ def generate_svg(stats: CollectedStats, year: int | None = None) -> str:
 
     # Separate row for Other programming languages (below pie chart & legend)
     if other_slice is not None:
-        cursor_y += 22
+        cursor_y += 18
         body.append(
             f'  <line x1="{MARGIN_X}" y1="{cursor_y}" x2="{RIGHT_X}" y2="{cursor_y}" '
-            f'stroke="{COLOR_RULE_SUBTLE}" stroke-width="1" />'
+            f'stroke="{COLOR_RULE}" stroke-width="1" />'
         )
-        other_text_y = cursor_y + 26
+        other_text_y = cursor_y + 27
         other_swatch_y = other_text_y - 10
-        other_pct = f"{other_slice.percentage:.1f}%"
+        other_vol = format_bytes(other_slice.bytes_count)
+        other_pct = format_percentage(other_slice.percentage, other_slice.bytes_count)
+
         body.append(
             f'  <rect x="{MARGIN_X}" y="{other_swatch_y}" width="11" height="11" fill="{other_slice.color}" />'
         )
@@ -900,14 +1106,18 @@ def generate_svg(stats: CollectedStats, year: int | None = None) -> str:
             f'font-size="15" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(other_slice.name)}</text>'
         )
         body.append(
+            f'  <text x="{LEGEND_VOLUME_X}" y="{other_text_y}" text-anchor="end" font-family="{FONT_MONO}" '
+            f'font-size="12.5" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(other_vol)}</text>'
+        )
+        body.append(
             f'  <text x="{RIGHT_X}" y="{other_text_y}" text-anchor="end" font-family="{FONT_MONO}" '
             f'font-size="14" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(other_pct)}</text>'
         )
-        cursor_y += 40
+        cursor_y += 42
 
     # Transparent notice if .nim files exist without GitHub language byte counts
     if show_nim_note:
-        cursor_y += 14
+        cursor_y += 12
         body.append(
             f'  <text x="{MARGIN_X}" y="{cursor_y + 12}" font-family="{FONT_MONO}" '
             f'font-size="11" fill="{COLOR_TEXT_SECONDARY}">'
@@ -915,84 +1125,125 @@ def generate_svg(stats: CollectedStats, year: int | None = None) -> str:
         )
         cursor_y += 22
 
-    # Section 02: Tools & frameworks
+    # Section 02: Tools & frameworks (adaptive multi-column editorial matrix)
     cursor_y += 32
     body.append(
         f'  <line x1="{MARGIN_X}" y1="{cursor_y}" x2="{RIGHT_X}" y2="{cursor_y}" '
-        f'stroke="{COLOR_RULE}" stroke-width="1" />'
+        f'stroke="{COLOR_TEXT_PRIMARY}" stroke-width="1" />'
     )
     cursor_y += 38
     body.append(
         f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_SERIF}" '
-        f'font-size="21" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">02 / Tools &amp; frameworks</text>'
+        f'font-size="22" font-weight="normal" fill="{COLOR_TEXT_PRIMARY}">02 / Tools &amp; frameworks</text>'
+    )
+    body.append(
+        f'  <text x="{RIGHT_X}" y="{cursor_y}" text-anchor="end" font-family="{FONT_MONO}" '
+        f'font-size="10.5" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">TABLE 02 — REPOSITORY INDEX</text>'
     )
     cursor_y += 20
     body.append(
         f'  <text x="{MARGIN_X}" y="{cursor_y}" font-family="{FONT_MONO}" '
-        f'font-size="11" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">'
+        f'font-size="10.5" letter-spacing="1.3" fill="{COLOR_TEXT_SECONDARY}">'
         f'DETECTED ACROSS PROJECT REPOSITORIES</text>'
     )
-    cursor_y += 26
+    cursor_y += 28
 
-    tech_col_x = 324
     if stats.categories:
-        for idx, category in enumerate(stats.categories):
-            wrapped_lines = _wrap_comma_items(category.technologies, max_chars=66)
+        num_cols = _choose_grid_columns(len(stats.categories))
+        col_gap = 28.0
+        col_width = (CONTENT_WIDTH - (num_cols - 1) * col_gap) / num_cols
+        item_row_h = 28
+
+        category_rows = [
+            stats.categories[i : i + num_cols]
+            for i in range(0, len(stats.categories), num_cols)
+        ]
+
+        for row_idx, cat_row in enumerate(category_rows):
             row_top = cursor_y
-            first_baseline = row_top + 22
+            max_items = max(len(cat.items) for cat in cat_row)
 
-            body.append(
-                f'  <text x="{MARGIN_X}" y="{first_baseline}" font-family="{FONT_MONO}" '
-                f'font-size="11.5" letter-spacing="1.1" fill="{COLOR_TEXT_SECONDARY}">'
-                f'{escape_svg_text(category.name.upper())}</text>'
-            )
-            for line_idx, line_text in enumerate(wrapped_lines):
-                line_y = first_baseline + (line_idx * 22)
+            for col_idx, category in enumerate(cat_row):
+                col_x = MARGIN_X + col_idx * (col_width + col_gap)
+                col_right = col_x + col_width
+
                 body.append(
-                    f'  <text x="{tech_col_x}" y="{line_y}" font-family="{FONT_SANS}" '
-                    f'font-size="15" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(line_text)}</text>'
+                    f'  <line x1="{col_x:.1f}" y1="{row_top}" x2="{col_right:.1f}" y2="{row_top}" '
+                    f'stroke="{COLOR_TEXT_PRIMARY}" stroke-width="1.5" />'
+                )
+                body.append(
+                    f'  <text x="{col_x:.1f}" y="{row_top + 20}" font-family="{FONT_MONO}" '
+                    f'font-size="10.5" letter-spacing="1.2" fill="{COLOR_TEXT_SECONDARY}">'
+                    f'{escape_svg_text(category.name.upper())}</text>'
+                )
+                body.append(
+                    f'  <line x1="{col_x:.1f}" y1="{row_top + 30}" x2="{col_right:.1f}" y2="{row_top + 30}" '
+                    f'stroke="{COLOR_RULE}" stroke-width="1" />'
                 )
 
-            row_height = 22 + (len(wrapped_lines) - 1) * 22 + 16
-            cursor_y = row_top + row_height
-            if idx < len(stats.categories) - 1:
-                body.append(
-                    f'  <line x1="{MARGIN_X}" y1="{cursor_y}" x2="{RIGHT_X}" y2="{cursor_y}" '
-                    f'stroke="{COLOR_RULE_SUBTLE}" stroke-width="1" />'
-                )
+                items_top = row_top + 30
+                for item_idx, item in enumerate(category.items):
+                    item_top = items_top + item_idx * item_row_h
+                    baseline_y = item_top + 19
+                    repo_word = "repo" if item.repo_count == 1 else "repos"
+                    count_label = f"{item.repo_count} {repo_word}"
+
+                    body.append(
+                        f'  <text x="{col_x:.1f}" y="{baseline_y}" font-family="{FONT_SANS}" '
+                        f'font-size="14.5" fill="{COLOR_TEXT_PRIMARY}">{escape_svg_text(item.name)}</text>'
+                    )
+                    body.append(
+                        f'  <text x="{col_right:.1f}" y="{baseline_y}" text-anchor="end" font-family="{FONT_MONO}" '
+                        f'font-size="11" fill="{COLOR_TEXT_SECONDARY}">{escape_svg_text(count_label)}</text>'
+                    )
+                    if item_idx < len(category.items) - 1:
+                        sep_y = item_top + item_row_h
+                        body.append(
+                            f'  <line x1="{col_x:.1f}" y1="{sep_y}" x2="{col_right:.1f}" y2="{sep_y}" '
+                            f'stroke="{COLOR_RULE_SUBTLE}" stroke-width="1" />'
+                        )
+
+            cursor_y = row_top + 30 + (max_items * item_row_h) + 8
+            if row_idx < len(category_rows) - 1:
+                cursor_y += 24
     else:
         body.append(
-            f'  <text x="{MARGIN_X}" y="{cursor_y + 22}" font-family="{FONT_SANS}" '
+            f'  <text x="{MARGIN_X}" y="{cursor_y + 20}" font-family="{FONT_SANS}" '
             f'font-size="15" fill="{COLOR_TEXT_SECONDARY}">'
             f'No supported tools or frameworks detected across scanned repositories.</text>'
         )
-        cursor_y += 40
+        cursor_y += 38
 
-    # Footer
-    cursor_y += 24
+    # Colophon footer double-rule
+    cursor_y += 28
     body.append(
         f'  <line x1="{MARGIN_X}" y1="{cursor_y}" x2="{RIGHT_X}" y2="{cursor_y}" '
         f'stroke="{COLOR_RULE}" stroke-width="1" />'
     )
-    footer_y = cursor_y + 28
+    body.append(
+        f'  <line x1="{MARGIN_X}" y1="{cursor_y + 4}" x2="{RIGHT_X}" y2="{cursor_y + 4}" '
+        f'stroke="{COLOR_TEXT_PRIMARY}" stroke-width="2" />'
+    )
+
+    footer_y = cursor_y + 26
     repo_label = f"{stats.repositories_scanned} REPOSITORIES SCANNED"
     body.append(
         f'  <text x="{MARGIN_X}" y="{footer_y}" font-family="{FONT_MONO}" '
-        f'font-size="11" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">'
+        f'font-size="10.5" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">'
         f'{escape_svg_text(repo_label)}</text>'
     )
     body.append(
         f'  <text x="{RIGHT_X}" y="{footer_y}" text-anchor="end" font-family="{FONT_MONO}" '
-        f'font-size="11" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">AUTOMATICALLY UPDATED</text>'
+        f'font-size="10.5" letter-spacing="1.4" fill="{COLOR_TEXT_SECONDARY}">AUTOMATICALLY UPDATED</text>'
     )
 
-    total_height = footer_y + 40
+    total_height = footer_y + 34
 
     svg_lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{SVG_WIDTH}" height="{total_height}" '
         f'viewBox="0 0 {SVG_WIDTH} {total_height}" role="img" aria-labelledby="svg-title svg-desc">',
-        "  <title id=\"svg-title\">Technologies Report</title>",
-        "  <desc id=\"svg-desc\">Editorial summary of programming language distribution and detected tools.</desc>",
+        '  <title id="svg-title">Technologies Report</title>',
+        '  <desc id="svg-desc">Editorial summary of programming language distribution and detected tools.</desc>',
         f'  <rect x="0" y="0" width="{SVG_WIDTH}" height="{total_height}" fill="{COLOR_BG}" />',
         *body,
         "</svg>",
