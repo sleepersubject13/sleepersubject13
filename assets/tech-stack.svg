@@ -1,89 +1,119 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="942" viewBox="0 0 1000 942">
-<rect width="1000" height="942" fill="#171916"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="961" viewBox="0 0 1000 961">
+<rect width="1000" height="961" fill="#171916"/>
 <text x="54" y="44" fill="#D87850" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="2" text-anchor="start">JKM / ENGINEERING NOTEBOOK</text>
 <text x="946" y="44" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="1" text-anchor="end">REPOSITORY INTELLIGENCE</text>
 <line x1="54" y1="66" x2="946" y2="66" stroke="#42463E" stroke-width="1"/>
 <text x="54" y="145" fill="#E9E5D9" font-family="serif" font-size="49" font-weight="normal" letter-spacing="0" text-anchor="start">A record of</text>
 <text x="54" y="199" fill="#E9E5D9" font-family="serif" font-size="49" font-weight="normal" letter-spacing="0" text-anchor="start">things built.</text>
-<text x="56" y="235" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="1.2" text-anchor="start">LANGUAGES, SYSTEMS &amp; TOOLS ACROSS MY PUBLIC WORK</text>
+<text x="56" y="235" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="1.2" text-anchor="start">LANGUAGES, SYSTEMS &amp; TOOLS ACROSS MY REPOSITORIES</text>
 <text x="946" y="144" fill="#D87850" font-family="serif" font-size="54" font-weight="normal" letter-spacing="0" text-anchor="end">01</text>
 <text x="946" y="169" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="1" text-anchor="end">FIELD REPORT</text>
 <text x="946" y="188" fill="#65695F" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="1" text-anchor="end">AUTOMATED INDEX</text>
 <line x1="54" y1="265" x2="946" y2="265" stroke="#42463E" stroke-width="1"/>
 <text x="54" y="300" fill="#D87850" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="1.5" text-anchor="start">01 / LANGUAGE COMPOSITION</text>
 <text x="54" y="328" fill="#E9E5D9" font-family="serif" font-size="20" font-weight="normal" letter-spacing="0" text-anchor="start">What the code is written in</text>
-<text x="946" y="328" fill="#A5A597" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="0" text-anchor="end">07 LANGUAGES DETECTED</text>
-<rect x="54" y="355" width="412.88" height="13" fill="#D87850"/>
-<rect x="466.88" y="355" width="155.18" height="13" fill="#A4AD8D"/>
-<rect x="622.06" y="355" width="150.86" height="13" fill="#D4B77A"/>
-<rect x="772.92" y="355" width="119.91" height="13" fill="#899BB0"/>
-<rect x="892.83" y="355" width="32.24" height="13" fill="#C2A4A0"/>
-<rect x="925.07" y="355" width="17.79" height="13" fill="#B7B6A7"/>
-<rect x="942.86" y="355" width="3.14" height="13" fill="#788B77"/>
-<rect x="54" y="388" width="6" height="6" fill="#D87850"/>
-<text x="68" y="394" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">C++</text>
-<text x="68" y="412" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">46.3%</text>
-<rect x="277" y="388" width="6" height="6" fill="#A4AD8D"/>
-<text x="291" y="394" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">TypeScript</text>
-<text x="291" y="412" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">17.4%</text>
-<rect x="500" y="388" width="6" height="6" fill="#D4B77A"/>
-<text x="514" y="394" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">CSS</text>
-<text x="514" y="412" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">16.9%</text>
-<rect x="723" y="388" width="6" height="6" fill="#899BB0"/>
-<text x="737" y="394" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Nim</text>
-<text x="737" y="412" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">13.4%</text>
-<rect x="54" y="431" width="6" height="6" fill="#C2A4A0"/>
-<text x="68" y="437" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Solidity</text>
-<text x="68" y="455" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">3.6%</text>
-<rect x="277" y="431" width="6" height="6" fill="#B7B6A7"/>
-<text x="291" y="437" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">CMake</text>
-<text x="291" y="455" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">2.0%</text>
-<rect x="500" y="431" width="6" height="6" fill="#788B77"/>
-<text x="514" y="437" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">JavaScript</text>
-<text x="514" y="455" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">0.4%</text>
-<line x1="54" y1="556" x2="946" y2="556" stroke="#42463E" stroke-width="1"/>
-<text x="54" y="590" fill="#D87850" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="1.5" text-anchor="start">02 / THE TOOLKIT</text>
-<text x="54" y="619" fill="#E9E5D9" font-family="serif" font-size="20" font-weight="normal" letter-spacing="0" text-anchor="start">Technologies across projects</text>
-<text x="946" y="619" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">07 REPOSITORIES SCANNED</text>
-<text x="54" y="660" fill="#A4AD8D" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="0.8" text-anchor="start">01 / SYSTEMS &amp; LANGUAGES</text>
-<line x1="54" y1="674" x2="298" y2="674" stroke="#42463E" stroke-width="1"/>
-<text x="54" y="703" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">C++</text>
-<text x="298" y="703" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">03/07</text>
-<rect x="54" y="712" width="244" height="2" fill="#42463E"/>
-<rect x="54" y="712" width="104.57142857142857" height="2" fill="#D87850"/>
-<text x="54" y="735" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Nim</text>
-<text x="298" y="735" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">01/07</text>
-<rect x="54" y="744" width="244" height="2" fill="#42463E"/>
-<rect x="54" y="744" width="34.857142857142854" height="2" fill="#D87850"/>
-<text x="54" y="767" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Solidity</text>
-<text x="298" y="767" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">01/07</text>
-<rect x="54" y="776" width="244" height="2" fill="#42463E"/>
-<rect x="54" y="776" width="34.857142857142854" height="2" fill="#D87850"/>
-<text x="378" y="660" fill="#A4AD8D" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="0.8" text-anchor="start">02 / APPLICATION ENGINEERING</text>
-<line x1="378" y1="674" x2="622" y2="674" stroke="#42463E" stroke-width="1"/>
-<text x="378" y="703" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">React</text>
-<text x="622" y="703" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">02/07</text>
-<rect x="378" y="712" width="244" height="2" fill="#42463E"/>
-<rect x="378" y="712" width="69.71428571428571" height="2" fill="#D87850"/>
-<text x="378" y="735" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">TypeScript</text>
-<text x="622" y="735" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">02/07</text>
-<rect x="378" y="744" width="244" height="2" fill="#42463E"/>
-<rect x="378" y="744" width="69.71428571428571" height="2" fill="#D87850"/>
-<text x="378" y="767" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Next.js</text>
-<text x="622" y="767" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">02/07</text>
-<rect x="378" y="776" width="244" height="2" fill="#42463E"/>
-<rect x="378" y="776" width="69.71428571428571" height="2" fill="#D87850"/>
-<text x="702" y="660" fill="#A4AD8D" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="0.8" text-anchor="start">03 / INFRASTRUCTURE &amp; TOOLS</text>
-<line x1="702" y1="674" x2="946" y2="674" stroke="#42463E" stroke-width="1"/>
-<text x="702" y="703" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">CMake</text>
-<text x="946" y="703" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">03/07</text>
-<rect x="702" y="712" width="244" height="2" fill="#42463E"/>
-<rect x="702" y="712" width="104.57142857142857" height="2" fill="#D87850"/>
-<text x="702" y="735" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">SFML</text>
-<text x="946" y="735" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">01/07</text>
-<rect x="702" y="744" width="244" height="2" fill="#42463E"/>
-<rect x="702" y="744" width="34.857142857142854" height="2" fill="#D87850"/>
-<line x1="54" y1="880" x2="946" y2="880" stroke="#42463E" stroke-width="1"/>
-<text x="54" y="900" fill="#A5A597" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="1" text-anchor="start">MEASURED FROM PUBLIC REPOSITORIES</text>
-<text x="946" y="900" fill="#D87850" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="1" text-anchor="end">30 NOV 2026 / 14:09 UTC</text>
+<text x="946" y="328" fill="#A5A597" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="0" text-anchor="end">20 LANGUAGES DETECTED</text>
+<path d="M 165.000 339.000 A 83 83 0 0 1 173.767 504.536 L 170.492 473.709 A 52 52 0 0 0 165.000 370.000 Z" fill="#D87850"/>
+<path d="M 173.767 504.536 A 83 83 0 0 1 82.221 428.059 L 113.139 425.796 A 52 52 0 0 0 170.492 473.709 Z" fill="#A4AD8D"/>
+<path d="M 82.221 428.059 A 83 83 0 0 1 107.737 361.917 L 129.124 384.358 A 52 52 0 0 0 113.139 425.796 Z" fill="#D4B77A"/>
+<path d="M 107.737 361.917 A 83 83 0 0 1 145.782 341.256 L 152.960 371.413 A 52 52 0 0 0 129.124 384.358 Z" fill="#899BB0"/>
+<path d="M 145.782 341.256 A 83 83 0 0 1 154.306 339.692 L 158.300 370.433 A 52 52 0 0 0 152.960 371.413 Z" fill="#C2A4A0"/>
+<path d="M 154.306 339.692 A 83 83 0 0 1 158.277 339.273 L 160.788 370.171 A 52 52 0 0 0 158.300 370.433 Z" fill="#B7B6A7"/>
+<path d="M 158.277 339.273 A 83 83 0 0 1 161.107 339.091 L 162.561 370.057 A 52 52 0 0 0 160.788 370.171 Z" fill="#788B77"/>
+<path d="M 161.107 339.091 A 83 83 0 0 1 162.668 339.033 L 163.539 370.021 A 52 52 0 0 0 162.561 370.057 Z" fill="#C28D61"/>
+<path d="M 162.668 339.033 A 83 83 0 0 1 165.000 339.000 L 165.000 370.000 A 52 52 0 0 0 163.539 370.021 Z" fill="#65695F"/>
+<text x="165" y="418" fill="#E9E5D9" font-family="serif" font-size="27" font-weight="normal" letter-spacing="0" text-anchor="middle">20</text>
+<text x="165" y="439" fill="#A5A597" font-family="monospace" font-size="8" font-weight="normal" letter-spacing="1" text-anchor="middle">LANGUAGES</text>
+<rect x="340" y="368" width="7" height="7" fill="#D87850"/>
+<text x="357" y="375" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Dart</text>
+<text x="357" y="393" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">48.3%</text>
+<rect x="340" y="407" width="7" height="7" fill="#A4AD8D"/>
+<text x="357" y="414" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">TypeScript</text>
+<text x="357" y="432" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">25.5%</text>
+<rect x="340" y="446" width="7" height="7" fill="#D4B77A"/>
+<text x="357" y="453" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Solidity</text>
+<text x="357" y="471" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">14.0%</text>
+<rect x="340" y="485" width="7" height="7" fill="#899BB0"/>
+<text x="357" y="492" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">JavaScript</text>
+<text x="357" y="510" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">8.4%</text>
+<rect x="625" y="368" width="7" height="7" fill="#C2A4A0"/>
+<text x="642" y="375" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Ruby</text>
+<text x="642" y="393" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">1.7%</text>
+<rect x="625" y="407" width="7" height="7" fill="#B7B6A7"/>
+<text x="642" y="414" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">CSS</text>
+<text x="642" y="432" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">0.8%</text>
+<rect x="625" y="446" width="7" height="7" fill="#788B77"/>
+<text x="642" y="453" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">SCSS</text>
+<text x="642" y="471" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">0.5%</text>
+<rect x="625" y="485" width="7" height="7" fill="#C28D61"/>
+<text x="642" y="492" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">C++</text>
+<text x="642" y="510" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">0.3%</text>
+<rect x="340" y="524" width="7" height="7" fill="#65695F"/>
+<text x="357" y="531" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Other</text>
+<text x="357" y="549" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="start">0.4%</text>
+<line x1="54" y1="535" x2="946" y2="535" stroke="#42463E" stroke-width="1"/>
+<text x="54" y="569" fill="#D87850" font-family="monospace" font-size="11" font-weight="normal" letter-spacing="1.5" text-anchor="start">02 / THE TOOLKIT</text>
+<text x="54" y="598" fill="#E9E5D9" font-family="serif" font-size="20" font-weight="normal" letter-spacing="0" text-anchor="start">Technologies across projects</text>
+<text x="946" y="598" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">23 REPOSITORIES SCANNED</text>
+<text x="54" y="639" fill="#A4AD8D" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="0.8" text-anchor="start">01 / SYSTEMS &amp; LANGUAGES</text>
+<line x1="54" y1="653" x2="298" y2="653" stroke="#42463E" stroke-width="1"/>
+<text x="54" y="682" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">C++</text>
+<text x="298" y="682" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">05/23</text>
+<rect x="54" y="691" width="244" height="2" fill="#42463E"/>
+<rect x="54" y="691" width="53.04347826086957" height="2" fill="#D87850"/>
+<text x="54" y="714" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Solidity</text>
+<text x="298" y="714" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">03/23</text>
+<rect x="54" y="723" width="244" height="2" fill="#42463E"/>
+<rect x="54" y="723" width="31.826086956521735" height="2" fill="#D87850"/>
+<text x="54" y="746" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Nim</text>
+<text x="298" y="746" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">01/23</text>
+<rect x="54" y="755" width="244" height="2" fill="#42463E"/>
+<rect x="54" y="755" width="10.608695652173912" height="2" fill="#D87850"/>
+<text x="54" y="778" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Python</text>
+<text x="298" y="778" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">01/23</text>
+<rect x="54" y="787" width="244" height="2" fill="#42463E"/>
+<rect x="54" y="787" width="10.608695652173912" height="2" fill="#D87850"/>
+<text x="378" y="639" fill="#A4AD8D" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="0.8" text-anchor="start">02 / APPLICATION ENGINEERING</text>
+<line x1="378" y1="653" x2="622" y2="653" stroke="#42463E" stroke-width="1"/>
+<text x="378" y="682" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">TypeScript</text>
+<text x="622" y="682" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">13/23</text>
+<rect x="378" y="691" width="244" height="2" fill="#42463E"/>
+<rect x="378" y="691" width="137.91304347826087" height="2" fill="#D87850"/>
+<text x="378" y="714" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Next.js</text>
+<text x="622" y="714" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">12/23</text>
+<rect x="378" y="723" width="244" height="2" fill="#42463E"/>
+<rect x="378" y="723" width="127.30434782608694" height="2" fill="#D87850"/>
+<text x="378" y="746" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">React</text>
+<text x="622" y="746" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">12/23</text>
+<rect x="378" y="755" width="244" height="2" fill="#42463E"/>
+<rect x="378" y="755" width="127.30434782608694" height="2" fill="#D87850"/>
+<text x="378" y="778" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Dart</text>
+<text x="622" y="778" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">02/23</text>
+<rect x="378" y="787" width="244" height="2" fill="#42463E"/>
+<rect x="378" y="787" width="21.217391304347824" height="2" fill="#D87850"/>
+<text x="378" y="810" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Flutter</text>
+<text x="622" y="810" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">02/23</text>
+<rect x="378" y="819" width="244" height="2" fill="#42463E"/>
+<rect x="378" y="819" width="21.217391304347824" height="2" fill="#D87850"/>
+<text x="702" y="639" fill="#A4AD8D" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="0.8" text-anchor="start">03 / INFRASTRUCTURE &amp; TOOLS</text>
+<line x1="702" y1="653" x2="946" y2="653" stroke="#42463E" stroke-width="1"/>
+<text x="702" y="682" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Firebase</text>
+<text x="946" y="682" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">07/23</text>
+<rect x="702" y="691" width="244" height="2" fill="#42463E"/>
+<rect x="702" y="691" width="74.2608695652174" height="2" fill="#D87850"/>
+<text x="702" y="714" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">CMake</text>
+<text x="946" y="714" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">05/23</text>
+<rect x="702" y="723" width="244" height="2" fill="#42463E"/>
+<rect x="702" y="723" width="53.04347826086957" height="2" fill="#D87850"/>
+<text x="702" y="746" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">Supabase</text>
+<text x="946" y="746" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">02/23</text>
+<rect x="702" y="755" width="244" height="2" fill="#42463E"/>
+<rect x="702" y="755" width="21.217391304347824" height="2" fill="#D87850"/>
+<text x="702" y="778" fill="#E9E5D9" font-family="monospace" font-size="12" font-weight="normal" letter-spacing="0" text-anchor="start">SFML</text>
+<text x="946" y="778" fill="#A5A597" font-family="monospace" font-size="10" font-weight="normal" letter-spacing="0" text-anchor="end">01/23</text>
+<rect x="702" y="787" width="244" height="2" fill="#42463E"/>
+<rect x="702" y="787" width="10.608695652173912" height="2" fill="#D87850"/>
+<line x1="54" y1="899" x2="946" y2="899" stroke="#42463E" stroke-width="1"/>
+<text x="54" y="919" fill="#A5A597" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="1" text-anchor="start">MEASURED FROM PUBLIC &amp; PRIVATE REPOSITORIES</text>
+<text x="946" y="919" fill="#D87850" font-family="monospace" font-size="9" font-weight="normal" letter-spacing="1" text-anchor="end">30 NOV 2026 / 14:28 UTC</text>
 </svg>
