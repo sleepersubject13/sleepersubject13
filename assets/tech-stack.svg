@@ -13,7 +13,7 @@
   <line x1="52" y1="62" x2="210" y2="62" stroke="#222C22" stroke-width="3" />
   <rect x="228" y="45" width="232" height="22" fill="#222C22" />
   <text x="240" y="60" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="12" letter-spacing="1.5" fill="#EAE5CE">ROM-CART // TECH-STACK</text>
-  <text x="948" y="60" text-anchor="end" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="12" letter-spacing="1.4" fill="#525A48">MODEL DMG-2026 · 23 REPOS</text>
+  <text x="948" y="60" text-anchor="end" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="12" letter-spacing="1.4" fill="#525A48">MODEL DMG-2026 · 24 REPOS</text>
   <text x="52" y="114" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="38" letter-spacing="2" fill="#222C22">SYSTEM INVENTORY</text>
   <text x="52" y="138" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#525A48">Compiled cartridge telemetry of languages, frameworks, and tools.</text>
   <line x1="52" y1="158" x2="948" y2="158" stroke="#222C22" stroke-width="2" />
@@ -29,14 +29,14 @@
   <line x1="229.0" y1="486.0" x2="229.0" y2="496.0" stroke="#475436" stroke-width="1.5" />
   <line x1="94" y1="361.0" x2="104" y2="361.0" stroke="#475436" stroke-width="1.5" />
   <line x1="354" y1="361.0" x2="364" y2="361.0" stroke="#475436" stroke-width="1.5" />
-  <path d="M 229.00 361.00 L 229.00 253.00 A 108.00 108.00 0 0 1 235.59 468.80 Z" fill="#9E4735" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
-  <path d="M 229.00 361.00 L 235.59 468.80 A 108.00 108.00 0 0 1 121.00 361.50 Z" fill="#3B5D6B" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
-  <path d="M 229.00 361.00 L 121.00 361.50 A 108.00 108.00 0 0 1 161.10 277.02 Z" fill="#334B35" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
-  <path d="M 229.00 361.00 L 161.10 277.02 A 108.00 108.00 0 0 1 213.46 254.12 Z" fill="#AD8330" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
-  <path d="M 229.00 361.00 L 213.46 254.12 A 108.00 108.00 0 0 1 224.85 253.08 Z" fill="#4E7875" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
-  <path d="M 229.00 361.00 L 224.85 253.08 A 108.00 108.00 0 0 1 226.91 253.02 Z" fill="#6F576A" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
-  <path d="M 229.00 361.00 L 226.91 253.02 A 108.00 108.00 0 0 1 227.24 253.01 Z" fill="#7D644B" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
-  <path d="M 229.00 361.00 L 227.24 253.01 A 108.00 108.00 0 0 1 229.00 253.00 Z" fill="#928B77" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
+  <path d="M 229.00 361.00 L 229.00 253.00 A 108.00 108.00 0 0 1 235.58 468.80 Z" fill="#9E4735" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
+  <path d="M 229.00 361.00 L 235.58 468.80 A 108.00 108.00 0 0 1 121.00 361.76 Z" fill="#3B5D6B" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
+  <path d="M 229.00 361.00 L 121.00 361.76 A 108.00 108.00 0 0 1 160.78 277.27 Z" fill="#334B35" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
+  <path d="M 229.00 361.00 L 160.78 277.27 A 108.00 108.00 0 0 1 212.97 254.20 Z" fill="#AD8330" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
+  <path d="M 229.00 361.00 L 212.97 254.20 A 108.00 108.00 0 0 1 224.34 253.10 Z" fill="#4E7875" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
+  <path d="M 229.00 361.00 L 224.34 253.10 A 108.00 108.00 0 0 1 226.85 253.02 Z" fill="#6F576A" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
+  <path d="M 229.00 361.00 L 226.85 253.02 A 108.00 108.00 0 0 1 227.17 253.02 Z" fill="#7D644B" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
+  <path d="M 229.00 361.00 L 227.17 253.02 A 108.00 108.00 0 0 1 229.00 253.00 Z" fill="#928B77" stroke="#C5CFA1" stroke-width="1.3" stroke-linejoin="round" />
   <text x="229.0" y="516.0" text-anchor="middle" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="10.5" letter-spacing="1.5" fill="#D5D8CC">DOT MATRIX WITH SOLID DATA</text>
   <text x="412" y="233.0" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="11" letter-spacing="1.2" fill="#525A48">SLOT</text>
   <text x="464" y="233.0" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="11" letter-spacing="1.2" fill="#525A48">LANGUAGE</text>
@@ -59,7 +59,7 @@
   <rect x="464" y="339.0" width="12" height="12" fill="#334B35" stroke="#222C22" stroke-width="1" />
   <text x="486" y="350.0" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="15" fill="#222C22">Solidity</text>
   <text x="824" y="350.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="13.5" fill="#525A48">5.0 MB</text>
-  <text x="948" y="350.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="14" fill="#222C22">14.3%</text>
+  <text x="948" y="350.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="14" fill="#222C22">14.2%</text>
   <line x1="412" y1="363.0" x2="948" y2="363.0" stroke="#C8C2AA" stroke-width="1" />
   <text x="412" y="390.0" font-family="'Courier New', Courier, monospace" font-size="13.5" fill="#525A48">04</text>
   <rect x="464" y="379.0" width="12" height="12" fill="#AD8330" stroke="#222C22" stroke-width="1" />
@@ -76,8 +76,8 @@
   <text x="412" y="470.0" font-family="'Courier New', Courier, monospace" font-size="13.5" fill="#525A48">06</text>
   <rect x="464" y="459.0" width="12" height="12" fill="#6F576A" stroke="#222C22" stroke-width="1" />
   <text x="486" y="470.0" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="15" fill="#222C22">C++</text>
-  <text x="824" y="470.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="13.5" fill="#525A48">110.2 KB</text>
-  <text x="948" y="470.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="14" fill="#222C22">0.3%</text>
+  <text x="824" y="470.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="13.5" fill="#525A48">134.1 KB</text>
+  <text x="948" y="470.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="14" fill="#222C22">0.4%</text>
   <line x1="412" y1="483.0" x2="948" y2="483.0" stroke="#C8C2AA" stroke-width="1" />
   <text x="412" y="510.0" font-family="'Courier New', Courier, monospace" font-size="13.5" fill="#525A48">07</text>
   <rect x="464" y="499.0" width="12" height="12" fill="#7D644B" stroke="#222C22" stroke-width="1" />
@@ -87,7 +87,7 @@
   <line x1="52" y1="548" x2="948" y2="548" stroke="#B6B096" stroke-width="1" />
   <rect x="52" y="562" width="12" height="12" fill="#928B77" stroke="#222C22" stroke-width="1" />
   <text x="74" y="573" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#525A48">Other programming languages</text>
-  <text x="824" y="573" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="13" fill="#525A48">94.2 KB</text>
+  <text x="824" y="573" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="13" fill="#525A48">97.8 KB</text>
   <text x="948" y="573" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="14" fill="#525A48">0.3%</text>
   <line x1="52" y1="610" x2="948" y2="610" stroke="#222C22" stroke-width="2" />
   <rect x="52" y="628" width="16" height="16" fill="#3B5D6B" />
@@ -98,7 +98,7 @@
   <text x="64.0" y="680" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="11" letter-spacing="1.1" fill="#EAE5CE">SYSTEMS</text>
   <text x="479.0" y="680" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="10" letter-spacing="0.8" fill="#C8C2AA">5 ACTIVE</text>
   <text x="64.0" y="707.0" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#222C22">C++</text>
-  <text x="479.0" y="707.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">5 repos</text>
+  <text x="479.0" y="707.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">6 repos</text>
   <line x1="64.0" y1="715.0" x2="479.0" y2="715.0" stroke="#C8C2AA" stroke-width="1" />
   <text x="64.0" y="733.0" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#222C22">Python</text>
   <text x="479.0" y="733.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">1 repo</text>
@@ -110,7 +110,7 @@
   <text x="479.0" y="785.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">3 repos</text>
   <line x1="64.0" y1="793.0" x2="479.0" y2="793.0" stroke="#C8C2AA" stroke-width="1" />
   <text x="64.0" y="811.0" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#222C22">CMake</text>
-  <text x="479.0" y="811.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">5 repos</text>
+  <text x="479.0" y="811.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">6 repos</text>
   <rect x="509.0" y="663" width="439.0" height="164.0" fill="#DFDAC1" stroke="#222C22" stroke-width="1.5" />
   <rect x="509.0" y="663" width="439.0" height="26.0" fill="#222C22" />
   <text x="521.0" y="680" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="11" letter-spacing="1.1" fill="#EAE5CE">WEB</text>
@@ -131,19 +131,19 @@
   <text x="64.0" y="862.0" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="11" letter-spacing="1.1" fill="#EAE5CE">MOBILE</text>
   <text x="479.0" y="862.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="10" letter-spacing="0.8" fill="#C8C2AA">5 ACTIVE</text>
   <text x="64.0" y="889.0" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#222C22">Flutter</text>
-  <text x="479.0" y="889.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">2 repos</text>
+  <text x="479.0" y="889.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">3 repos</text>
   <line x1="64.0" y1="897.0" x2="479.0" y2="897.0" stroke="#C8C2AA" stroke-width="1" />
   <text x="64.0" y="915.0" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#222C22">Dart</text>
-  <text x="479.0" y="915.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">2 repos</text>
+  <text x="479.0" y="915.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">3 repos</text>
   <line x1="64.0" y1="923.0" x2="479.0" y2="923.0" stroke="#C8C2AA" stroke-width="1" />
   <text x="64.0" y="941.0" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#222C22">Swift</text>
-  <text x="479.0" y="941.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">2 repos</text>
+  <text x="479.0" y="941.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">3 repos</text>
   <line x1="64.0" y1="949.0" x2="479.0" y2="949.0" stroke="#C8C2AA" stroke-width="1" />
   <text x="64.0" y="967.0" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#222C22">UIKit</text>
-  <text x="479.0" y="967.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">1 repo</text>
+  <text x="479.0" y="967.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">2 repos</text>
   <line x1="64.0" y1="975.0" x2="479.0" y2="975.0" stroke="#C8C2AA" stroke-width="1" />
   <text x="64.0" y="993.0" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#222C22">Kotlin</text>
-  <text x="479.0" y="993.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">1 repo</text>
+  <text x="479.0" y="993.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">2 repos</text>
   <rect x="509.0" y="845.0" width="439.0" height="164.0" fill="#DFDAC1" stroke="#222C22" stroke-width="1.5" />
   <rect x="509.0" y="845.0" width="439.0" height="26.0" fill="#222C22" />
   <text x="521.0" y="862.0" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="11" letter-spacing="1.1" fill="#EAE5CE">BACKEND &amp; DATA</text>
@@ -153,6 +153,6 @@
   <line x1="521.0" y1="897.0" x2="936.0" y2="897.0" stroke="#C8C2AA" stroke-width="1" />
   <text x="521.0" y="915.0" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#222C22">Firebase</text>
   <text x="936.0" y="915.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-size="11" fill="#525A48">7 repos</text>
-  <text x="52" y="1043.0" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="11" letter-spacing="1.3" fill="#525A48">23 REPOSITORIES SCANNED</text>
+  <text x="52" y="1043.0" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="11" letter-spacing="1.3" fill="#525A48">24 REPOSITORIES SCANNED</text>
   <text x="948" y="1043.0" text-anchor="end" font-family="'Courier New', Courier, monospace" font-weight="bold" font-size="11" letter-spacing="1.3" fill="#525A48">PRESS START · AUTOMATICALLY UPDATED</text>
 </svg>
