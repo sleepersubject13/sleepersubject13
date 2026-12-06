@@ -4,7 +4,7 @@
 
 My work spans mobile and web development, primarily using **Flutter, Dart, TypeScript, and Next.js**. I also have a particular interest in **Modern C++**, especially concurrency, multithreading, and systems programming.
 
-I'm an open-source contributor to **Mozilla Firefox** and **web3dart**.
+I'm an open-source contributor to [**Mozilla Firefox**](https://www.firefox.com/en-US/) and [**web3dart**](https://pub.dev/packages/web3dart).
 
 I enjoy moving between high-level application development and lower-level engineering problems. There's always something interesting to learn. Wouldn't you agree? ^_^
 
