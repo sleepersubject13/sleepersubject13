@@ -1,8 +1,10 @@
 # Hello! Komdu sæll og blessaður! :-)
 
-👨🏼‍💻 I'm **Jim Kelly**, a software engineer that fell in love with the craft years ago. I building things, understanding how technology works, and learning new languages, both human and programming languages.
+👨🏼‍💻 I'm **Jim Kelly**, a software engineer who fell in love with the craft years ago. I love building things, understanding how technology works, and learning new languages, both human and programming languages.
 
 My work spans mobile and web development, primarily using **Flutter, Dart, TypeScript, and Next.js**. I also have a particular interest in **Modern C++**, especially concurrency, multithreading, and systems programming.
+
+I'm an open-source contributor to **Mozilla Firefox** and **web3dart**.
 
 I enjoy moving between high-level application development and lower-level engineering problems. There's always something interesting to learn. Wouldn't you agree? ^_^
 
@@ -19,9 +21,9 @@ I enjoy moving between high-level application development and lower-level engine
 
 **Areas of interest:** Modern C++, concurrency, multithreading, mutexes, shared state management, and synchronization.
 
-Currently exploring **openCV**, and **SFML**, with an interest in computer vision, multimedia, and graphics programming.
+Currently exploring **OpenCV** and **SFML**, with an interest in computer vision, multimedia, and graphics programming.
 
-[![openCV](https://skillicons.dev/icons?i=opencv)](https://opencv.org/)
+[![OpenCV](https://skillicons.dev/icons?i=opencv)](https://opencv.org/)
 [![SFML](https://img.shields.io/badge/SFML-8CC445?style=for-the-badge&labelColor=20232A)](https://www.sfml-dev.org/)
 
 ### 📱 Mobile Development
@@ -65,19 +67,55 @@ Currently exploring **openCV**, and **SFML**, with an interest in computer visio
 
 ### [Auditory Gene Therapy](https://github.com/sleepersubject13/cochlea-sim)
 
-Real-time multi-threaded C++20 & SFML 3.0 simulation of AAV-OTOF gene therapy, otoferlin synthesis, and synaptic hearing restoration. Inspired by the inner-ear gene therapy breakthrough at Karolinska Institutet.
+Real-time multithreaded C++20 and SFML 3.0 simulation of AAV-OTOF gene therapy, otoferlin synthesis, and synaptic hearing restoration. Inspired by the inner-ear gene therapy breakthrough at Karolinska Institutet.
 
-**Built with:** Modern C++, CMake.
+**Built with:** Modern C++20, SFML 3.0, CMake.
 
 ### [Travel Protocol](https://ethglobal.com/showcase/travel-protocol-1skiq)
 
-A project developed with the MobiFi team for ETHGlobal Brussels 2024.
+A project developed with the MobiFi team for ETHGlobal Brussels 2024, exploring privacy-preserving hotel bookings using zero-knowledge proofs.
 
 **Recognition:**
-- 🏆 Best ZK dApp, Polygon
+
+- 🏆 Second Place, Best ZK dApp, Polygon
 - 🏆 Most Creative Use Case, Worldcoin
 
 [Explore the project](https://ethglobal.com/showcase/travel-protocol-1skiq)
+
+---
+
+## 🌍 Open Source Contributions
+
+### [Mozilla Firefox](https://github.com/mozilla-firefox/firefox)
+
+[![Firefox](https://img.shields.io/badge/Firefox-Contributor-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://github.com/mozilla-firefox/firefox)
+![C++](https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Landed-2EA44F?style=for-the-badge)
+
+**Bug 2051535: Remove dead `rv` assignments in `nsCommandManager.cpp`.**
+
+Resolved a static analysis issue in Firefox's DOM command handling component by removing redundant assignments in `GetCommandState()` and `DoCommand()` while preserving existing behaviour.
+
+Built Firefox Nightly from source on Windows, validated the patch through formatting checks and incremental compilation, and submitted it through Mozilla's Phabricator code review workflow.
+
+**Target release:** Firefox 164
+
+**Contribution links:**
+
+- [Bugzilla #2051535](https://bugzilla.mozilla.org/show_bug.cgi?id=2051535)
+- [Phabricator Revision D349483](https://phabricator.services.mozilla.com/D349483)
+- [Landed Git Commit](https://github.com/mozilla-firefox/firefox/commit/a5c47d0f4806)
+
+### [web3dart](https://github.com/xclud/web3dart)
+
+[![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
+![Status](https://img.shields.io/badge/Status-Merged-2EA44F?style=for-the-badge)
+
+**PR #170: Clarify EthereumAddress import from wallet package.**
+
+Improved the documentation of web3dart, a Dart library for interacting with Ethereum, by clarifying the correct `EthereumAddress` import and updating the transaction example to help developers avoid import-related issues.
+
+[View merged pull request](https://github.com/xclud/web3dart/pull/170)
 
 ---
 
@@ -87,8 +125,8 @@ A project developed with the MobiFi team for ETHGlobal Brussels 2024.
 
 Two prize-winning categories with the MobiFi team:
 
-- Best ZK dApp, Polygon
-- Most Creative Use Case, Worldcoin
+- 🏆 Second Place, Best ZK dApp, Polygon
+- 🏆 Most Creative Use Case, Worldcoin
 
 [View certificate](assets/ethglobal-brussels-2024-certificate.pdf)
 
@@ -100,6 +138,7 @@ Two prize-winning categories with the MobiFi team:
 - Multithreaded architectures and synchronization
 - SFML and multimedia programming
 - Systems programming
+- Open-source software development
 - The intersection of software, mathematics, and computer science
 - New languages and cultures
 
@@ -108,5 +147,7 @@ Two prize-winning categories with the MobiFi team:
 ## 🤝 Let's Connect
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/jimkelly-nzioka-3890b33b2)
+
+[![Portfolio](https://img.shields.io/badge/Portfolio-20232A?style=for-the-badge&logo=googlechrome&logoColor=white)](https://sleepersubject13.github.io)
 
 [![GitHub](https://skillicons.dev/icons?i=github)](https://github.com/sleepersubject13)
