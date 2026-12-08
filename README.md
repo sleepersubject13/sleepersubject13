@@ -1,10 +1,11 @@
+
 # Hello! Komdu sæll og blessaður! :-)
 
 👨🏼‍💻 I'm **Jim Kelly**, a software engineer who fell in love with the craft years ago. I love building things, understanding how technology works, and learning new languages, both human and programming languages.
 
 My work spans mobile and web development, primarily using **Flutter, Dart, TypeScript, and Next.js**. I also have a particular interest in **Modern C++**, especially concurrency, multithreading, and systems programming.
 
-I'm an open-source contributor to [**Mozilla Firefox**](https://www.firefox.com/en-US/) and [**web3dart**](https://pub.dev/packages/web3dart).
+I'm an open-source contributor to [**Mozilla Firefox**](https://www.firefox.com/en-US/) and [**web3dart**](https://pub.dev/packages/web3dart), with two landed contributions to Firefox's codebase.
 
 I enjoy moving between high-level application development and lower-level engineering problems. There's always something interesting to learn. Wouldn't you agree? ^_^
 
@@ -90,9 +91,40 @@ A project developed with the MobiFi team for ETHGlobal Brussels 2024, exploring 
 
 [![Firefox](https://img.shields.io/badge/Firefox-Contributor-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://github.com/mozilla-firefox/firefox)
 ![C++](https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Landed-2EA44F?style=for-the-badge)
+![Contributions](https://img.shields.io/badge/Landed_Contributions-2-2EA44F?style=for-the-badge)
 
-**Bug 2051535: Remove dead `rv` assignments in `nsCommandManager.cpp`.**
+Contributing to Firefox's C++ codebase, with work spanning DOM command handling, XPCOM interfaces, shutdown infrastructure, and regression testing.
+
+#### Bug 2068471: Consolidate nsTerminator test hooks into nsITerminatorTest
+
+![Status](https://img.shields.io/badge/Status-Landed-2EA44F?style=flat-square)
+![Component](https://img.shields.io/badge/Component-Core%20%3A%3A%20XPCOM-555555?style=flat-square)
+
+Refactored Firefox's shutdown terminator testing infrastructure by consolidating test hooks into the dedicated `nsITerminatorTest` interface, removing obsolete observer-based testing mechanisms and an unused preference.
+
+Reused the existing shutdown phase name mapping in `AppShutdown`, eliminating duplicated logic while preserving production crash reporting behaviour.
+
+The contribution involved changes across C++, XPIDL, JavaScript, and generated TypeScript declarations, alongside multiple rounds of code review with Mozilla engineers.
+
+**Validation:**
+
+- Successfully compiled Firefox from source on Windows with zero compiler warnings.
+- Passed both affected xpcshell regression tests, with 68 expected results and zero unexpected results.
+- Passed C++ formatting, JavaScript linting, and whitespace checks.
+- Approved by Jens Stutte and the crash reporting reviewers.
+
+**Landed:** December 8, 2026, in Firefox's autoland repository.
+
+**Contribution links:**
+
+- [Bugzilla #2068471](https://bugzilla.mozilla.org/show_bug.cgi?id=2068471)
+- [Phabricator Revision D349806](https://phabricator.services.mozilla.com/D349806)
+- [Landed Git Commit](https://github.com/mozilla-firefox/firefox/commit/5c78a7db4d52)
+- [Lando](https://lando.moz.tools/D349806/)
+
+#### Bug 2051535: Remove dead `rv` assignments in `nsCommandManager.cpp`
+
+![Status](https://img.shields.io/badge/Status-Landed-2EA44F?style=flat-square)
 
 Resolved a static analysis issue in Firefox's DOM command handling component by removing redundant assignments in `GetCommandState()` and `DoCommand()` while preserving existing behaviour.
 
