@@ -291,7 +291,7 @@ def _parse_next_link(link_header: str | None) -> str | None:
     return None
 
 
-def get_json(url: str, token: str, timeout: int = REQUEST_TIMEOUT_SECONDS) -> tuple[Any, dict[str, str]]:
+def _get_json_once(url: str, token: str, timeout: int = REQUEST_TIMEOUT_SECONDS) -> tuple[Any, dict[str, str]]:
     """Perform an authenticated GET request and return parsed JSON plus lowercased headers."""
     headers = {
         "Authorization": f"Bearer {token}",
@@ -339,6 +339,34 @@ def get_json(url: str, token: str, timeout: int = REQUEST_TIMEOUT_SECONDS) -> tu
         raise RuntimeError(f"Network error contacting GitHub API: {exc.reason}") from exc
     except TimeoutError as exc:
         raise RuntimeError(f"Timed out contacting GitHub API after {timeout}s") from exc
+
+
+def get_json(
+    url: str,
+    token: str,
+    timeout: int = REQUEST_TIMEOUT_SECONDS,
+) -> tuple[Any, dict[str, str]]:
+    """Perform an authenticated GET request with bounded exponential backoff."""
+    max_attempts = 5
+    retryable_statuses = {500, 502, 503, 504}
+
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return _get_json_once(url, token, timeout)
+        except GitHubAPIError as exc:
+            if exc.status not in retryable_statuses or attempt == max_attempts:
+                raise
+
+            delay = 2 ** attempt
+            print(
+                f"Warning: GitHub API returned HTTP {exc.status}. "
+                f"Retrying in {delay}s (attempt {attempt + 1}/{max_attempts}).",
+                file=sys.stderr,
+                flush=True,
+            )
+            time.sleep(delay)
+
+    raise RuntimeError("GitHub API retry attempts exhausted.")
 
 
 def get_repositories(username: str, token: str) -> list[dict[str, Any]]:
