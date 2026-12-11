@@ -1,11 +1,10 @@
-
 # Hello! Komdu sæll og blessaður! :-)
 
 👨🏼‍💻 I'm **Jim Kelly**, a software engineer who fell in love with the craft years ago. I love building things, understanding how technology works, and learning new languages, both human and programming languages.
 
-My work spans mobile and web development, primarily using **Flutter, Dart, TypeScript, and Next.js**. I also have a particular interest in **Modern C++**, especially concurrency, multithreading, and systems programming.
+My work spans mobile and web development, primarily using **Flutter, Dart, TypeScript, and Next.js**, as well as backend development with **NestJS**. I also have a particular interest in **Modern C++**, especially concurrency, multithreading, and systems programming.
 
-I'm an open-source contributor to [**Mozilla Firefox**](https://www.firefox.com/en-US/) and [**web3dart**](https://pub.dev/packages/web3dart), with two landed contributions to Firefox's codebase.
+I'm an open-source contributor to [**Mozilla Firefox**](https://www.firefox.com/en-US/) and [**web3dart**](https://pub.dev/packages/web3dart), with three landed contributions to Firefox's codebase across C++ and Python.
 
 I enjoy moving between high-level application development and lower-level engineering problems. There's always something interesting to learn. Wouldn't you agree? ^_^
 
@@ -13,14 +12,15 @@ I enjoy moving between high-level application development and lower-level engine
 
 ## 🛠️ Technologies & Tools
 
-### ⚙️ Modern C++, C, Nim & Systems Programming
+### ⚙️ Modern C++, C, Nim, Python & Systems Programming
 
 [![C++](https://skillicons.dev/icons?i=cpp)](https://isocpp.org)
 [![C](https://skillicons.dev/icons?i=c)](https://www.c-language.org/)
 [![Nim](https://skillicons.dev/icons?i=nim)](https://nim-lang.org/)
+[![Python](https://skillicons.dev/icons?i=python)](https://www.python.org/)
 [![CMake](https://skillicons.dev/icons?i=cmake)](https://cmake.org)
 
-**Areas of interest:** Modern C++, concurrency, multithreading, mutexes, shared state management, and synchronization.
+**Areas of interest:** Modern C++, concurrency, multithreading, mutexes, shared state management, and synchronization. I also use Python for scripting and automation.
 
 Currently exploring **OpenCV** and **SFML**, with an interest in computer vision, multimedia, and graphics programming.
 
@@ -45,12 +45,14 @@ Currently exploring **OpenCV** and **SFML**, with an interest in computer vision
 
 ### ☁️ Backend & Infrastructure
 
+[![NestJS](https://skillicons.dev/icons?i=nestjs)](https://nestjs.com/)
+[![PostgreSQL](https://skillicons.dev/icons?i=postgres)](https://www.postgresql.org/)
 [![Docker](https://skillicons.dev/icons?i=docker)](https://www.docker.com/)
 [![Supabase](https://skillicons.dev/icons?i=supabase)](https://supabase.com)
 [![Firebase](https://skillicons.dev/icons?i=firebase)](https://firebase.google.com)
 [![AWS](https://skillicons.dev/icons?i=aws)](https://aws.amazon.com/)
 
-**Experience:** Working with containerized development environments, running backend services locally with Docker, and integrating REST APIs.
+**Experience:** Developing backend services with NestJS, working with PostgreSQL and Supabase, designing and integrating REST and GraphQL APIs, implementing payment workflows, and maintaining containerized development environments with Docker.
 
 ### 🔧 Tools
 
@@ -91,9 +93,39 @@ A project developed with the MobiFi team for ETHGlobal Brussels 2024, exploring 
 
 [![Firefox](https://img.shields.io/badge/Firefox-Contributor-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://github.com/mozilla-firefox/firefox)
 ![C++](https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
-![Contributions](https://img.shields.io/badge/Landed_Contributions-2-2EA44F?style=for-the-badge)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Contributions](https://img.shields.io/badge/Landed_Contributions-3-2EA44F?style=for-the-badge)
+![Firefox 164](https://img.shields.io/badge/Target_Release-Firefox_164-FF7139?style=for-the-badge)
 
-Contributing to Firefox's C++ codebase, with work spanning DOM command handling, XPCOM interfaces, shutdown infrastructure, and regression testing.
+Contributing to Firefox's codebase across C++ and Python, with work spanning DOM command handling, XPCOM interfaces, shutdown infrastructure, process environment management, and regression testing.
+
+#### Bug 2101436: Restore os.environ in place in the webcompat test runner
+
+![Status](https://img.shields.io/badge/Status-Landed-2EA44F?style=flat-square)
+![Language](https://img.shields.io/badge/Language-Python-3776AB?style=flat-square&logo=python&logoColor=white)
+
+Fixed an environment restoration issue in Firefox's web compatibility testing infrastructure, where assigning a dictionary directly to `os.environ` replaced Python's environment mapping without restoring the underlying process environment.
+
+Implemented in-place restoration using `os.environ.clear()` and `os.environ.update()`, preserving the original environment mapping and preventing temporary environment variables from leaking into subsequently launched child processes.
+
+**Validation:**
+
+- Reproduced the original Ruff B003 static analysis error.
+- Passed Ruff validation with zero errors and warnings after implementing the fix.
+- Verified restoration of the original environment values and mapping identity through an independent Python runtime experiment.
+- Confirmed that child processes no longer inherited temporary environment variables in the experiment.
+- Passed Git whitespace validation.
+- Reviewed and landed by Sylvestre Ledru.
+
+**Landed:** December 11, 2026.
+
+**Target release:** Firefox 164
+
+**Contribution links:**
+
+- [Bugzilla #2101436](https://bugzilla.mozilla.org/show_bug.cgi?id=2101436)
+- [Phabricator Revision D351497](https://phabricator.services.mozilla.com/D351497)
+- [Landed Git Commit](https://github.com/mozilla-firefox/firefox/commit/39cf5d2a57fb)
 
 #### Bug 2068471: Consolidate nsTerminator test hooks into nsITerminatorTest
 
@@ -115,6 +147,8 @@ The contribution involved changes across C++, XPIDL, JavaScript, and generated T
 
 **Landed:** December 8, 2026, in Firefox's autoland repository.
 
+**Target release:** Firefox 164
+
 **Contribution links:**
 
 - [Bugzilla #2068471](https://bugzilla.mozilla.org/show_bug.cgi?id=2068471)
@@ -125,6 +159,7 @@ The contribution involved changes across C++, XPIDL, JavaScript, and generated T
 #### Bug 2051535: Remove dead `rv` assignments in `nsCommandManager.cpp`
 
 ![Status](https://img.shields.io/badge/Status-Landed-2EA44F?style=flat-square)
+![Language](https://img.shields.io/badge/Language-C++-00599C?style=flat-square&logo=cplusplus&logoColor=white)
 
 Resolved a static analysis issue in Firefox's DOM command handling component by removing redundant assignments in `GetCommandState()` and `DoCommand()` while preserving existing behaviour.
 
