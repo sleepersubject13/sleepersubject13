@@ -1,6 +1,6 @@
 # Hello! Komdu sæll og blessaður! :-)
 
-👨🏼‍💻 I'm **Jim Kelly**, a software engineer who fell in love with the craft years ago. I love building things, understanding how technology works, and learning new languages, both human and programming languages.
+I'm **Jim Kelly**, a regular guy who fell in love with the craft years ago. I love building things, understanding how technology works, and learning new languages, both human and programming languages.
 
 My work spans mobile and web development, primarily using **Flutter, Dart, TypeScript, and Next.js**, as well as backend development with **NestJS**. I also have a particular interest in **Modern C++**, especially concurrency, multithreading, and systems programming.
 
