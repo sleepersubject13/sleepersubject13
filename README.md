@@ -62,10 +62,6 @@ Currently exploring **OpenCV** and **SFML**, with an interest in computer vision
 
 ---
 
-![Technology Statistics](assets/tech-stack.svg)
-
----
-
 ## 🚀 Selected Projects
 
 ### [Auditory Gene Therapy](https://github.com/sleepersubject13/cochlea-sim)
